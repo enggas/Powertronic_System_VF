@@ -1,0 +1,282 @@
+:root {
+  --azul: #0f2a4a;
+  --azul-hover: #17406f;
+  --gris: #374151;
+  --gris-claro: #e5e7eb;
+  --fondo: #f3f4f6;
+  --blanco: #ffffff;
+  --error: #b42318;
+  --error-bg: #fef3f2;
+
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--gris);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.btn:focus-visible,
+.field__toggle:focus-visible {
+  outline: 3px solid #7aa7e0;
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn--primary {
+  background: var(--azul);
+  color: var(--blanco);
+}
+.btn--primary:hover:not(:disabled) {
+  background: var(--azul-hover);
+}
+.btn--secondary {
+  background: var(--blanco);
+  color: var(--azul);
+  border-color: var(--azul);
+}
+.btn--secondary:hover:not(:disabled) {
+  background: var(--fondo);
+}
+
+/* ---------- Auth ---------- */
+.auth {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.auth__brand {
+  background: var(--azul);
+  color: var(--blanco);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.auth__logo {
+  font-size: 36px;
+}
+.auth__brand-title {
+  font-size: 28px;
+  font-weight: 700;
+}
+.auth__brand-text {
+  display: none;
+  max-width: 320px;
+  opacity: 0.85;
+}
+.auth__panel {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px 16px;
+}
+.auth__card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--blanco);
+  border: 1px solid var(--gris-claro);
+  border-radius: 12px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.auth__title {
+  font-size: 24px;
+  color: var(--azul);
+}
+.auth__subtitle {
+  margin-bottom: 8px;
+}
+
+@media (min-width: 900px) {
+  .auth {
+    grid-template-columns: 1fr 1fr;
+  }
+  .auth__brand {
+    padding: 48px;
+    gap: 16px;
+  }
+  .auth__logo {
+    font-size: 56px;
+  }
+  .auth__brand-title {
+    font-size: 40px;
+  }
+  .auth__brand-text {
+    display: block;
+    font-size: 18px;
+  }
+  .auth__panel {
+    align-items: center;
+    padding: 48px;
+  }
+  .auth__card {
+    padding: 32px;
+  }
+}
+
+/* ---------- Formulario ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field__label {
+  font-weight: 600;
+  color: var(--azul);
+}
+.field__control {
+  position: relative;
+  display: flex;
+}
+.field__input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 80px 0 14px;
+  font: inherit;
+  color: var(--gris);
+  background: var(--blanco);
+  border: 2px solid var(--gris-claro);
+  border-radius: 8px;
+}
+.field__input:focus {
+  outline: none;
+  border-color: var(--azul);
+}
+.field__input:disabled {
+  background: var(--fondo);
+}
+.field__toggle {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  bottom: 6px;
+  padding: 0 10px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--azul);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Feedback ---------- */
+.alert {
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.alert--error {
+  background: var(--error-bg);
+  color: var(--error);
+  border: 1px solid #fda29b;
+}
+.cargando {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--azul);
+  font-weight: 600;
+}
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--gris-claro);
+  border-top-color: var(--azul);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Vista de bienvenida por rol ---------- */
+.bienvenida {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.bienvenida__card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--blanco);
+  border: 1px solid var(--gris-claro);
+  border-top: 6px solid var(--azul);
+  border-radius: 12px;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.bienvenida__titulo {
+  font-size: 26px;
+  color: var(--azul);
+}
+.bienvenida__texto {
+  font-size: 18px;
+}
+.badge {
+  padding: 4px 12px;
+  background: var(--azul);
+  color: var(--blanco);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (min-width: 600px) {
+  .bienvenida__card {
+    padding: 40px;
+  }
+  .bienvenida__titulo {
+    font-size: 32px;
+  }
+}
