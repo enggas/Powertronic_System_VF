@@ -1,13 +1,14 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key =
-  import.meta.env.VITE_SUPABASE_ANON_KEY
+const url = import.meta.env.VITE_SUPABASE_URL?.trim()
+const llave = (
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
+)?.trim()
 
-if (!url || !key) {
+if (!url || !llave) {
   throw new Error(
-    'Faltan variables de entorno de Supabase. Revisa tu archivo .env.local y reinicia Vite.'
+    'Faltan VITE_SUPABASE_URL y/o VITE_SUPABASE_PUBLISHABLE_KEY en .env.local',
   )
 }
 
-export const supabase = createClient(url.trim(), key.trim())
+export const supabase = createClient(url, llave)

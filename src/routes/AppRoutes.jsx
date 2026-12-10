@@ -1,46 +1,21 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import LoginPage from '../features/auth/pages/LoginPage'
-import RutaProtegida from '../features/auth/components/RutaProtegida'
-import BienvenidaRolPage from '../features/home/pages/BienvenidaRolPage'
-import AdminLayout from '../features/admin/components/AdminLayout'
-import AdminDashboardPage from '../features/admin/pages/AdminDashboardPage'
-import AdminModuloPage from '../features/admin/pages/AdminModuloPage'
-import { ROLES } from '../features/auth/utils/rolesConfig'
-
-// Los demás roles siguen con la vista de bienvenida por ahora
-const OTROS_ROLES = Object.entries(ROLES).filter(([rol]) => rol !== 'Administrador')
+import LoginPage from '../features/auth/pages/LoginPage.jsx'
+import RutaProtegida from '../features/auth/components/RutaProtegida.jsx'
+import AdminLayout from '../features/admin/components/AdminLayout.jsx'
+import ProductosPage from '../features/productos/pages/ProductosPage.jsx'
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Panel del administrador con rutas anidadas */}
-      <Route
-        path="/admin"
-        element={
-          <RutaProtegida rolPermitido="Administrador">
-            {({ perfil }) => <AdminLayout perfil={perfil} />}
-          </RutaProtegida>
-        }
-      >
-        <Route index element={<AdminDashboardPage />} />
-        <Route path=":modulo" element={<AdminModuloPage />} />
+      <Route element={<RutaProtegida />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/productos" element={<ProductosPage />} />
+        </Route>
       </Route>
 
-      {OTROS_ROLES.map(([rol, { ruta }]) => (
-        <Route
-          key={rol}
-          path={ruta}
-          element={
-            <RutaProtegida rolPermitido={rol}>
-              {({ perfil }) => <BienvenidaRolPage perfil={perfil} />}
-            </RutaProtegida>
-          }
-        />
-      ))}
-
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      <Route path="*" element={<Navigate to="/productos" replace />} />
     </Routes>
   )
 }

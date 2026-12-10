@@ -1,36 +1,30 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { cerrarSesion } from '../../auth/services/authService'
+import { useSesion } from '../../auth/hooks/useSession'
 
-export default function AdminTopBar({ perfil, onAbrirMenu }) {
-  const navigate = useNavigate()
+export default function AdminTopBar({ onAbrirMenu }) {
+  const { perfil, rol, cerrarSesion } = useSesion()
   const [saliendo, setSaliendo] = useState(false)
 
-  async function salir() {
+  const salir = async () => {
     setSaliendo(true)
     await cerrarSesion()
-    navigate('/login', { replace: true })
   }
 
   return (
     <header className="topbar">
-      <button
-        type="button"
-        className="topbar__menu"
-        onClick={onAbrirMenu}
-        aria-label="Abrir menú"
-      >
+      <button type="button" className="btn-icono topbar__menu" onClick={onAbrirMenu} aria-label="Abrir menú">
         ☰
       </button>
-
-      <p className="topbar__titulo">Panel de administración</p>
-
+      <span className="topbar__titulo">Panel de administración</span>
       <div className="topbar__usuario">
-        <span className="topbar__nombre">
-          {perfil.nombre} {perfil.apellidos}
-        </span>
-        <button type="button" className="btn btn--secondary btn--chico" onClick={salir} disabled={saliendo}>
-          {saliendo ? 'Saliendo…' : 'Salir'}
+        <div className="topbar__nombre">
+          <strong>
+            {perfil?.nombre} {perfil?.apellidos}
+          </strong>
+          <small>{rol ?? 'Sin rol'}</small>
+        </div>
+        <button type="button" className="btn btn--secundario btn--sm" onClick={salir} disabled={saliendo}>
+          {saliendo ? 'Saliendo…' : 'Cerrar sesión'}
         </button>
       </div>
     </header>

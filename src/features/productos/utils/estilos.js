@@ -1,0 +1,1 @@
+export const claseInput = (error) => (error ? 'input input--error' : 'input')

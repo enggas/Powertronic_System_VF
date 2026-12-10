@@ -1,29 +1,38 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../hooks/useSession'
-import { rutaPorRol } from '../utils/rolesConfig'
 
-export default function RutaProtegida({ rolPermitido, children }) {
-  const { estado, perfil, motivo } = useSesion()
+export default function RutaProtegida() {
+  const { session, perfil, cargando, cerrarSesion } = useSesion()
+  const location = useLocation()
 
-  if (estado === 'cargando') {
+  if (cargando) {
     return (
-      <div className="cargando" role="status" aria-live="polite">
+      <div className="cargando cargando--pantalla">
         <span className="spinner" aria-hidden="true" />
-        Verificando sesión…
+        Cargando…
       </div>
     )
   }
 
-  if (estado === 'sinSesion') return <Navigate to="/login" replace />
-
-  if (estado === 'invalido') {
-    return <Navigate to="/login" replace state={{ motivo }} />
+  if (!session) {
+    return <Navigate to="/login" replace state={{ desde: location.pathname }} />
   }
 
-  // Sesión válida pero rol distinto: lo llevamos a SU pantalla
-  if (perfil.rol !== rolPermitido) {
-    return <Navigate to={rutaPorRol(perfil.rol)} replace />
+  if (!perfil || !perfil.estado) {
+    return (
+      <div className="pantalla-centro">
+        <div className="tarjeta login">
+          <h1>Acceso no disponible</h1>
+          <p className="login__sub">
+            Su usuario no tiene un perfil activo en el sistema. Contacte al administrador.
+          </p>
+          <button type="button" className="btn btn--primario btn--bloque" onClick={cerrarSesion}>
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    )
   }
 
-  return children({ perfil })
+  return <Outlet />
 }

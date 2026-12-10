@@ -1,37 +1,29 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { iniciarSesion } from '../services/authService'
-import { rutaPorRol } from '../utils/rolesConfig'
 
 export function useLogin() {
-  const navigate = useNavigate()
-  const location = useLocation()
-
-  const [correo, setCorreo] = useState('')
-  const [clave, setClave] = useState('')
-  const [error, setError] = useState(location.state?.motivo ?? '')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
 
-  async function enviar(evento) {
-    evento.preventDefault()
-    if (!correo.trim() || !clave) {
-      setError('Escribe tu correo y tu contraseña.')
+  const enviar = async (e) => {
+    e.preventDefault()
+    if (!email.trim() || !password) {
+      setError('Ingrese su correo y contraseña.')
       return
     }
-
     setCargando(true)
     setError('')
-
-    const { perfil, error: mensaje } = await iniciarSesion(correo.trim(), clave)
-
-    if (mensaje) {
-      setError(mensaje)
+    try {
+      await iniciarSesion(email.trim(), password)
+      // La redirección la hace LoginPage cuando la sesión está lista
+    } catch (err) {
+      setError(err.message)
+    } finally {
       setCargando(false)
-      return
     }
-
-    navigate(rutaPorRol(perfil.rol), { replace: true })
   }
 
-  return { correo, setCorreo, clave, setClave, error, cargando, enviar }
+  return { email, setEmail, password, setPassword, error, cargando, enviar }
 }
