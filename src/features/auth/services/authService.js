@@ -1,69 +1,132 @@
 import { supabase } from '../../../config/supabaseClient'
-import { rolValido } from '../utils/rolesConfig'
 
-function traducirError(mensaje = '') {
-  const m = mensaje.toLowerCase()
-  if (m.includes('invalid login credentials')) return 'Correo o contraseña incorrectos.'
-  if (m.includes('email not confirmed')) return 'Debes confirmar tu correo antes de entrar.'
-  if (m.includes('failed to fetch') || m.includes('network'))
-    return 'No hay conexión con el servidor. Revisa tu internet.'
-  return 'No se pudo iniciar sesión. Intenta de nuevo.'
+// ======================================================================
+// AJUSTA ESTOS NOMBRES SEGÚN EL RESULTADO DEL SQL DEL PASO 1
+// ======================================================================
+const COLUMNAS = {
+  perfilAuth: 'id_auth', // columna en perfiles con el UUID de auth.users
+  perfilRol: 'id_rol',   // columna en perfiles que apunta a roles
+  rolId: 'id_rol',       // llave primaria de la tabla roles
 }
 
-// Lee el perfil + nombre del rol del usuario autenticado.
-// Devuelve { perfil, error }
-export async function cargarPerfil(userId) {
-  const { data, error } = await supabase
-    .from('perfiles')
-    .select('idperfiles, nombre, apellidos, estado, roles ( nombre )')
-    .eq('idauth', userId)
-    .maybeSingle()
+function registrarError(contexto, error) {
+  console.error(`[authService] ${contexto}`, {
+    code: error?.code,
+    message: error?.message,
+    details: error?.details,
+    hint: error?.hint,
+  })
+}
 
-  if (error) return { perfil: null, error: 'No se pudo leer tu perfil. Intenta de nuevo.' }
-  if (!data) return { perfil: null, error: 'Tu cuenta no tiene un perfil asociado.' }
-  if (!data.estado) return { perfil: null, error: 'Tu cuenta está inactiva. Contacta al administrador.' }
+// Devuelve el primer valor definido entre varias posibles claves
+function tomar(obj, ...claves) {
+  for (const clave of claves) {
+    if (obj?.[clave] !== undefined) return obj[clave]
+  }
+  return null
+}
 
-  const rol = data.roles?.nombre
-  if (!rol) return { perfil: null, error: 'Tu cuenta aún no tiene un rol asignado.' }
-  if (!rolValido(rol)) return { perfil: null, error: 'Tu rol no es reconocido por el sistema.' }
+function normalizarPerfil(perfil, nombreRol) {
+  const nombre = tomar(perfil, 'nombre', 'nombres') ?? ''
+  const apellidos = tomar(perfil, 'apellidos', 'apellido') ?? ''
 
   return {
-    perfil: {
-      id: data.idperfiles,
-      nombre: data.nombre,
-      apellidos: data.apellidos,
-      rol,
-    },
-    error: null,
+    id: tomar(perfil, 'id_perfil', 'idperfiles', 'id'),
+    nombre,
+    apellidos,
+    nombreCompleto: `${nombre} ${apellidos}`.trim(),
+    telefono: tomar(perfil, 'telefono'),
+    direccion: tomar(perfil, 'direccion'),
+    idRol: perfil[COLUMNAS.perfilRol] ?? null,
+    rol: nombreRol ?? null,
+    activo: tomar(perfil, 'estado', 'activo') ?? true,
   }
 }
 
-export async function iniciarSesion(correo, clave) {
+async function obtenerNombreRol(idRol) {
+  if (idRol === null || idRol === undefined) return null
+
+  const { data, error } = await supabase
+    .from('roles')
+    .select('*')
+    .eq(COLUMNAS.rolId, idRol)
+    .maybeSingle()
+
+  if (error) {
+    registrarError('Error al leer rol', error)
+    return null
+  }
+  return tomar(data, 'nombre', 'nombre_rol')
+}
+
+export async function obtenerPerfil(idAuth) {
+  const { data: perfil, error } = await supabase
+    .from('perfiles')
+    .select('*')
+    .eq(COLUMNAS.perfilAuth, idAuth)
+    .maybeSingle()
+
+  if (error) {
+    registrarError('Error al leer perfil', error)
+    throw new Error('No se pudo cargar tu perfil. Intenta de nuevo.')
+  }
+  if (!perfil) return null
+
+  const nombreRol = await obtenerNombreRol(perfil[COLUMNAS.perfilRol])
+  return normalizarPerfil(perfil, nombreRol)
+}
+
+export async function iniciarSesion(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: correo,
-    password: clave,
+    email: email.trim(),
+    password,
   })
-  if (error) return { perfil: null, error: traducirError(error.message) }
 
-  const resultado = await cargarPerfil(data.user.id)
-  if (resultado.error) {
-    await supabase.auth.signOut() // no dejamos sesión abierta si no tiene perfil/rol válido
+  if (error) {
+    registrarError('Error de inicio de sesión', error)
+    if (error.message?.includes('Invalid login credentials')) {
+      throw new Error('Correo o contraseña incorrectos.')
+    }
+    if (error.message?.includes('Email not confirmed')) {
+      throw new Error('Debes confirmar tu correo antes de ingresar.')
+    }
+    throw new Error('No se pudo iniciar sesión. Intenta de nuevo.')
   }
-  return resultado
+
+  const perfil = await obtenerPerfil(data.user.id)
+
+  if (!perfil) {
+    await supabase.auth.signOut()
+    throw new Error('Tu cuenta no tiene un perfil asignado. Contacta al administrador.')
+  }
+  if (!perfil.activo) {
+    await supabase.auth.signOut()
+    throw new Error('Tu cuenta está desactivada. Contacta al administrador.')
+  }
+  if (!perfil.rol) {
+    await supabase.auth.signOut()
+    throw new Error('Tu cuenta aún no tiene un rol asignado. Contacta al administrador.')
+  }
+
+  return { usuario: data.user, perfil }
 }
 
-// Para rutas protegidas al recargar la página
-// Devuelve { perfil, error, sinSesion }
 export async function obtenerSesionActual() {
-  const { data } = await supabase.auth.getSession()
-  const user = data.session?.user
-  if (!user) return { perfil: null, error: null, sinSesion: true }
+  const { data, error } = await supabase.auth.getSession()
+  if (error) {
+    registrarError('Error al obtener sesión', error)
+    return null
+  }
+  if (!data.session) return null
 
-  const resultado = await cargarPerfil(user.id)
-  if (resultado.error) await supabase.auth.signOut()
-  return { ...resultado, sinSesion: false }
+  const perfil = await obtenerPerfil(data.session.user.id)
+  return perfil ? { usuario: data.session.user, perfil } : null
 }
 
 export async function cerrarSesion() {
-  await supabase.auth.signOut()
+  const { error } = await supabase.auth.signOut()
+  if (error) {
+    registrarError('Error al cerrar sesión', error)
+    throw new Error('No se pudo cerrar la sesión.')
+  }
 }
