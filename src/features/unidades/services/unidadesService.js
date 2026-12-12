@@ -1,0 +1,31 @@
+import { supabase } from '../../../config/supabaseClient'
+
+const resultado = ({ data, error }) => {
+  if (error) throw error
+  return data
+}
+
+export async function listarUnidades(idProducto) {
+  const producto = resultado(
+    await supabase.from('producto').select('nombre_prod, prearmado').eq('id_producto', idProducto).single(),
+  )
+  const tipo = producto.prearmado ? 'equipo' : 'monitor'
+  const unidades = resultado(
+    await supabase
+      .from(tipo === 'equipo' ? 'v_equipos' : 'v_monitores')
+      .select('*')
+      .eq('id_producto', idProducto)
+      .order(tipo === 'equipo' ? 'id_prod_pre' : 'id_monitor'),
+  )
+  return {
+    nombre: producto.nombre_prod,
+    tipo,
+    unidades: unidades.map((u) => ({ ...u, id: u.id_prod_pre ?? u.id_monitor })),
+  }
+}
+
+export const cambiarEstado = async (tipo, id, estado) =>
+  resultado(await supabase.rpc('cambiar_estado_unidad', { p_tipo: tipo, p_id: id, p_estado: estado }))
+
+export const agregarUnidades = async (idProducto, cantidad) =>
+  resultado(await supabase.rpc('agregar_unidades', { p_id: idProducto, p_cantidad: cantidad }))

@@ -1,292 +1,204 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../../../config/supabaseClient'
+import { useToast } from '../../admin/hooks/useToast'
+import { eliminarImagen, subirImagen } from '../services/productosService'
+import { MAX_IMAGEN_MB, TIPOS_IMAGEN } from '../utils/constantes'
+import { mensajeError } from '../utils/errores'
 import Campo from './Campo'
-import SelectConCrear from './SelectConCrear'
 import ImagenCampo from './ImagenCampo'
-import MonitorFields from './MonitorFields'
-import ComponentesEditor from './ComponentesEditor'
-import { useProductoForm } from '../hooks/useProductoForm'
-import { AVISO_CAMBIO_TIPO, TIPOS_PRODUCTO } from '../utils/constantes'
-import { claseInput } from '../utils/estilos'
-import { formatoMoneda } from '../utils/formato'
+import SelectConCrear from './SelectConCrear'
+
+const TIPOS = { general: 'General', monitor: 'Monitor', pc: 'PC', mini_pc: 'Mini PC', laptop: 'Laptop' }
+const NUMEROS = ['id_marca', 'id_categoria', 'id_color', 'id_sucursal', 'precio_compra', 'precio_venta']
 
 export default function ProductoForm({ inicial, catalogos, onCrearCatalogo, onCancelar, onGuardado }) {
-  const {
-    form,
-    errores,
-    guardando,
-    preview,
-    setProducto,
-    setTipo,
-    setMonitor,
-    togglePuerto,
-    setPrearmado,
-    agregarComponente,
-    actualizarComponente,
-    actualizarSpec,
-    quitarComponente,
-    seleccionarImagen,
-    quitarImagen,
-    guardar,
-  } = useProductoForm({ inicial, onGuardado })
+  const toast = useToast()
+  const id = inicial.id_producto
+  const [p, setP] = useState(() => ({ ...inicial.producto, cantidad: '1' }))
+  const [tipos, setTipos] = useState({})
+  const [archivo, setArchivo] = useState(null)
+  const [preview, setPreview] = useState(inicial.producto.imagen)
+  const [guardando, setGuardando] = useState(false)
 
-  const p = form.producto
-  const esEdicion = Boolean(form.id_producto)
-  const tipoOriginal = esEdicion ? inicial?.tipo : null
-  const aviso = tipoOriginal && tipoOriginal !== form.tipo ? AVISO_CAMBIO_TIPO[tipoOriginal] : null
-  const hayPrecios = p.precio_compra !== '' && p.precio_venta !== ''
-  const ganancia = (Number(p.precio_venta) || 0) - (Number(p.precio_compra) || 0)
-  const sinSucursales = catalogos.sucursales.length === 0
-  const cambiar = (campo) => (e) => setProducto(campo, e.target.value)
+  useEffect(() => {
+    supabase.from('categoria_producto').select('id_categoria, tipo_registro').then(({ data, error }) => {
+      if (error) toast.error(mensajeError(error))
+      else setTipos(Object.fromEntries(data.map((c) => [c.id_categoria, c.tipo_registro])))
+    })
+  }, [catalogos.categorias, toast])
+
+  const tipo = tipos[p.id_categoria] ?? 'general'
+  const tipoOriginal = tipos[inicial.producto.id_categoria] ?? 'general'
+  const categorias = id
+    ? catalogos.categorias.filter((c) => (tipos[c.id] ?? 'general') === tipoOriginal)
+    : catalogos.categorias
+
+  const set = (campo, valor) => setP((actual) => ({ ...actual, [campo]: valor }))
+  const campo = (nombre, props) => ({
+    id: `prod-${nombre}`,
+    className: 'input',
+    value: p[nombre],
+    onChange: (e) => set(nombre, e.target.value),
+    ...props,
+  })
+
+  const cambiarTipo = async (nuevo) => {
+    const { error } = await supabase
+      .from('categoria_producto')
+      .update({ tipo_registro: nuevo })
+      .eq('id_categoria', p.id_categoria)
+      .select()
+      .single()
+    if (error) return toast.error(mensajeError(error))
+    setTipos((actual) => ({ ...actual, [p.id_categoria]: nuevo }))
+    toast.exito('Tipo de categoría actualizado.')
+  }
+
+  const elegirImagen = (file) => {
+    if (!TIPOS_IMAGEN.includes(file.type)) return toast.error('Use una imagen JPG, PNG o WEBP.')
+    if (file.size > MAX_IMAGEN_MB * 1024 * 1024) return toast.error(`Máximo ${MAX_IMAGEN_MB} MB.`)
+    setArchivo(file)
+    setPreview(URL.createObjectURL(file))
+  }
+
+  const guardar = async (e) => {
+    e.preventDefault()
+    if (!p.id_categoria || !p.id_sucursal) return toast.error('Seleccione la categoría y la sucursal.')
+
+    setGuardando(true)
+    let subida = null
+    try {
+      if (archivo) subida = await subirImagen(archivo)
+      const datos = {
+        nombre_prod: p.nombre_prod.trim(),
+        codigo_serial: tipo === 'general' ? p.codigo_serial.trim() || null : null,
+        factor_forma: p.factor_forma.trim() || null,
+        observaciones: p.observaciones.trim() || null,
+        imagen: subida?.url ?? (preview ? p.imagen : null),
+      }
+      NUMEROS.forEach((n) => (datos[n] = p[n] === '' ? null : Number(p[n])))
+      datos.precio_compra ??= 0
+
+      let respuesta
+      if (id) {
+        if (tipo === 'general') datos.stock = Number(p.stock) || 0
+        respuesta = await supabase.from('producto').update(datos).eq('id_producto', id).select().single()
+      } else {
+        respuesta = await supabase.rpc('registrar_producto', {
+          p: { ...datos, cantidad: Number(p.cantidad) || 0 },
+        })
+      }
+      if (respuesta.error) throw respuesta.error
+
+      toast.exito(id ? 'Producto actualizado.' : 'Producto registrado.')
+      onGuardado()
+    } catch (err) {
+      if (subida) eliminarImagen(subida.ruta)
+      toast.error(mensajeError(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const select = (nombre, etiqueta, clave, catalogo) => (
+    <SelectConCrear
+      id={`prod-${nombre}`}
+      etiqueta={etiqueta}
+      textoNuevo={`Nombre de ${etiqueta.toLowerCase()}`}
+      valor={p[nombre]}
+      opciones={catalogo}
+      onCambiar={(v) => set(nombre, v)}
+      onCrear={clave && ((n) => onCrearCatalogo(clave, n))}
+      requerido={nombre === 'id_categoria' || nombre === 'id_sucursal'}
+    />
+  )
 
   return (
-    <form className="form-producto" onSubmit={guardar} noValidate>
-      {/* Tipo */}
+    <form className="form-producto" onSubmit={guardar}>
       <fieldset className="seccion" disabled={guardando}>
-        <legend>Tipo de producto</legend>
-        <div className="selector-tipo">
-          {TIPOS_PRODUCTO.map((t) => (
-            <label key={t.valor} className={`opcion-tipo ${form.tipo === t.valor ? 'opcion-tipo--activa' : ''}`}>
-              <input
-                type="radio"
-                name="tipo-producto"
-                value={t.valor}
-                checked={form.tipo === t.valor}
-                onChange={() => setTipo(t.valor)}
-              />
-              <strong>{t.etiqueta}</strong>
-              <span>{t.descripcion}</span>
-            </label>
-          ))}
-        </div>
-        {aviso && <p className="alerta alerta--aviso seccion__alerta">{aviso}</p>}
-      </fieldset>
-
-      {/* Datos generales */}
-      <fieldset className="seccion" disabled={guardando}>
-        <legend>Datos generales</legend>
+        <legend>Modelo del producto</legend>
         <div className="grid grid--2">
-          <Campo id="prod-nombre" etiqueta="Nombre del producto" requerido error={errores.nombre_prod} className="col-completa">
-            <input
-              id="prod-nombre"
-              className={claseInput(errores.nombre_prod)}
-              value={p.nombre_prod}
-              onChange={cambiar('nombre_prod')}
-              placeholder='Ej. Monitor Samsung 24" Full HD'
-              maxLength={150}
-              aria-invalid={Boolean(errores.nombre_prod)}
-              autoFocus={!esEdicion}
-            />
+          <Campo id="prod-nombre_prod" etiqueta="Nombre" requerido className="col-completa">
+            <input {...campo('nombre_prod', { required: true, maxLength: 150, pattern: '.*\\S.*' })} />
           </Campo>
-
-          <SelectConCrear
-            id="prod-categoria"
-            etiqueta="Categoría"
-            textoNuevo="Nombre de la nueva categoría"
-            valor={p.id_categoria}
-            opciones={catalogos.categorias}
-            onCambiar={(v) => setProducto('id_categoria', v)}
-            onCrear={(nombre) => onCrearCatalogo('categorias', nombre)}
-          />
-
-          <SelectConCrear
-            id="prod-marca"
-            etiqueta="Marca"
-            textoNuevo="Nombre de la nueva marca"
-            valor={p.id_marca}
-            opciones={catalogos.marcas}
-            onCambiar={(v) => setProducto('id_marca', v)}
-            onCrear={(nombre) => onCrearCatalogo('marcas', nombre)}
-          />
-
-          <SelectConCrear
-            id="prod-color"
-            etiqueta="Color"
-            textoNuevo="Nombre del nuevo color"
-            valor={p.id_color}
-            opciones={catalogos.colores}
-            onCambiar={(v) => setProducto('id_color', v)}
-            onCrear={(nombre) => onCrearCatalogo('colores', nombre)}
-          />
-
-          <Campo
-            id="prod-sucursal"
-            etiqueta="Sucursal"
-            requerido
-            error={errores.id_sucursal}
-            ayuda={sinSucursales ? 'No hay sucursales activas. Registre una primero.' : undefined}
-          >
-            <select
-              id="prod-sucursal"
-              className={claseInput(errores.id_sucursal)}
-              value={p.id_sucursal}
-              onChange={cambiar('id_sucursal')}
-              aria-invalid={Boolean(errores.id_sucursal)}
-            >
-              <option value="">Seleccione…</option>
-              {catalogos.sucursales.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nombre}
-                </option>
-              ))}
-            </select>
+          {select('id_categoria', 'Categoría', 'categorias', categorias)}
+          {!id && p.id_categoria && (
+            <Campo id="prod-tipo" etiqueta="Esta categoría registra" ayuda="Se aplica a toda la categoría.">
+              <select id="prod-tipo" className="input" value={tipo} onChange={(e) => cambiarTipo(e.target.value)}>
+                {Object.entries(TIPOS).map(([valor, texto]) => (
+                  <option key={valor} value={valor}>{texto}</option>
+                ))}
+              </select>
+            </Campo>
+          )}
+          {select('id_marca', 'Marca', 'marcas', catalogos.marcas)}
+          {select('id_color', 'Color', 'colores', catalogos.colores)}
+          {select('id_sucursal', 'Sucursal', null, catalogos.sucursales)}
+          <Campo id="prod-factor_forma" etiqueta="Factor de forma">
+            <input {...campo('factor_forma', { maxLength: 60 })} />
           </Campo>
-
-          <Campo id="prod-serial" etiqueta="Código serial">
-            <input
-              id="prod-serial"
-              className="input"
-              value={p.codigo_serial}
-              onChange={cambiar('codigo_serial')}
-              maxLength={100}
-            />
-          </Campo>
-
-          <Campo id="prod-factor" etiqueta="Factor de forma" ayuda="Ej. ATX, Micro-ATX, Mini torre">
-            <input
-              id="prod-factor"
-              className="input"
-              value={p.factor_forma}
-              onChange={cambiar('factor_forma')}
-              maxLength={60}
-            />
-          </Campo>
-
-          <Campo id="prod-obs" etiqueta="Observaciones" className="col-completa">
-            <textarea
-              id="prod-obs"
-              className="input"
-              value={p.observaciones}
-              onChange={cambiar('observaciones')}
-              maxLength={500}
-              rows={2}
-            />
+          {tipo === 'general' && (
+            <Campo id="prod-codigo_serial" etiqueta="Código">
+              <input {...campo('codigo_serial', { maxLength: 100 })} />
+            </Campo>
+          )}
+          <Campo id="prod-observaciones" etiqueta="Observaciones" className="col-completa">
+            <textarea {...campo('observaciones', { rows: 2, maxLength: 500 })} />
           </Campo>
         </div>
       </fieldset>
 
-      {/* Precio e inventario */}
       <fieldset className="seccion" disabled={guardando}>
-        <legend>Precio e inventario</legend>
+        <legend>Precio y cantidad</legend>
         <div className="grid grid--3">
-          <Campo id="prod-compra" etiqueta="Precio de compra (C$)" error={errores.precio_compra}>
-            <input
-              id="prod-compra"
-              type="number"
-              min="0"
-              step="0.01"
-              inputMode="decimal"
-              className={claseInput(errores.precio_compra)}
-              value={p.precio_compra}
-              onChange={cambiar('precio_compra')}
-              placeholder="0.00"
-              aria-invalid={Boolean(errores.precio_compra)}
-            />
+          <Campo id="prod-precio_compra" etiqueta="Precio de compra (C$)">
+            <input {...campo('precio_compra', { type: 'number', min: 0, step: '0.01' })} />
           </Campo>
-
-          <Campo id="prod-venta" etiqueta="Precio de venta (C$)" requerido error={errores.precio_venta}>
-            <input
-              id="prod-venta"
-              type="number"
-              min="0"
-              step="0.01"
-              inputMode="decimal"
-              className={claseInput(errores.precio_venta)}
-              value={p.precio_venta}
-              onChange={cambiar('precio_venta')}
-              placeholder="0.00"
-              aria-invalid={Boolean(errores.precio_venta)}
-            />
+          <Campo id="prod-precio_venta" etiqueta="Precio de venta (C$)" requerido>
+            <input {...campo('precio_venta', { type: 'number', min: 0, step: '0.01', required: true })} />
           </Campo>
-
-          <Campo
-            id="prod-stock"
-            etiqueta={form.tipo === 'prearmado' ? 'Equipos disponibles' : 'Stock (unidades)'}
-            error={errores.stock}
-          >
-            <input
-              id="prod-stock"
-              type="number"
-              min="0"
-              step="1"
-              inputMode="numeric"
-              className={claseInput(errores.stock)}
-              value={p.stock}
-              onChange={cambiar('stock')}
-              aria-invalid={Boolean(errores.stock)}
-            />
-          </Campo>
+          {!id && (
+            <Campo id="prod-cantidad" etiqueta="Cantidad" requerido>
+              <input
+                {...campo('cantidad', { type: 'number', required: true, max: 500 })}
+                min={tipo === 'general' ? 0 : 1}
+              />
+            </Campo>
+          )}
+          {id && tipo === 'general' && (
+            <Campo id="prod-stock" etiqueta="Stock">
+              <input {...campo('stock', { type: 'number', min: 0 })} />
+            </Campo>
+          )}
         </div>
-
-        {hayPrecios && (
-          <p className={`margen ${ganancia >= 0 ? 'margen--positivo' : 'margen--negativo'}`} aria-live="polite">
-            {ganancia >= 0
-              ? `Ganancia por unidad: ${formatoMoneda(ganancia)}`
-              : `Atención: el precio de venta es menor que el de compra (${formatoMoneda(ganancia)}).`}
+        {tipo !== 'general' && (
+          <p className="alerta alerta--aviso">
+            {id
+              ? 'El stock se calcula solo. Para agregar equipos use el botón Unidades.'
+              : `Se crearán ${p.cantidad || 0} unidades sin serial para completarlas después.`}
           </p>
         )}
       </fieldset>
 
-      {/* Imagen */}
       <fieldset className="seccion" disabled={guardando}>
         <legend>Imagen</legend>
         <ImagenCampo
           preview={preview}
-          onSeleccionar={seleccionarImagen}
-          onQuitar={quitarImagen}
+          onSeleccionar={elegirImagen}
+          onQuitar={() => {
+            setArchivo(null)
+            setPreview('')
+          }}
           deshabilitado={guardando}
         />
       </fieldset>
-
-      {/* Secciones según tipo */}
-      {form.tipo === 'monitor' && (
-        <MonitorFields
-          monitor={form.monitor}
-          errores={errores}
-          deshabilitado={guardando}
-          onCambiar={setMonitor}
-          onTogglePuerto={togglePuerto}
-        />
-      )}
-
-      {form.tipo === 'prearmado' && (
-        <ComponentesEditor
-          prearmado={form.prearmado}
-          catalogos={catalogos}
-          errores={errores}
-          deshabilitado={guardando}
-          onCambiarPre={setPrearmado}
-          onAgregar={agregarComponente}
-          onActualizar={actualizarComponente}
-          onActualizarSpec={actualizarSpec}
-          onQuitar={quitarComponente}
-        />
-      )}
-
-      {/* Estado (solo edición) */}
-      {esEdicion && (
-        <fieldset className="seccion" disabled={guardando}>
-          <legend>Estado</legend>
-          <label className="interruptor">
-            <input
-              type="checkbox"
-              checked={p.estado}
-              onChange={(e) => setProducto('estado', e.target.checked)}
-            />
-            <span>
-              <strong>Producto activo</strong>
-              <small className="campo__ayuda interruptor__ayuda">
-                Los productos inactivos no aparecen para la venta.
-              </small>
-            </span>
-          </label>
-        </fieldset>
-      )}
 
       <div className="form-pie">
         <button type="button" className="btn btn--secundario" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </button>
         <button type="submit" className="btn btn--primario" disabled={guardando}>
-          {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear producto'}
+          {guardando ? 'Guardando…' : id ? 'Guardar cambios' : 'Registrar producto'}
         </button>
       </div>
     </form>

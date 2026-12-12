@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { STOCK_BAJO, TIPOS_PRODUCTO } from '../utils/constantes'
 import { detectarTipo } from '../utils/mapeos'
 import { formatoMoneda } from '../utils/formato'
@@ -90,6 +91,11 @@ export default function ProductosTabla({
                 </td>
                 <td className="td-acciones">
                   <div className="acciones-fila">
+                    {tipo !== 'general' && (
+                      <Link className="btn btn--primario btn--sm" to={`/productos/${p.id_producto}/unidades`}>
+                        Unidades
+                      </Link>
+                    )}
                     <button
                       type="button"
                       className="btn btn--texto btn--sm"

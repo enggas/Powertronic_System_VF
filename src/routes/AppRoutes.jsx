@@ -3,6 +3,7 @@ import LoginPage from '../features/auth/pages/LoginPage.jsx'
 import RutaProtegida from '../features/auth/components/RutaProtegida.jsx'
 import AdminLayout from '../features/admin/components/AdminLayout.jsx'
 import ProductosPage from '../features/productos/pages/ProductosPage.jsx'
+import UnidadesPage from '../features/unidades/pages/UnidadesPage.jsx'
 
 export default function AppRoutes() {
   return (
@@ -12,6 +13,7 @@ export default function AppRoutes() {
       <Route element={<RutaProtegida />}>
         <Route element={<AdminLayout />}>
           <Route path="/productos" element={<ProductosPage />} />
+          <Route path="/productos/:id/unidades" element={<UnidadesPage />} />
         </Route>
       </Route>
 
