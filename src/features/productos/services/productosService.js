@@ -5,7 +5,7 @@ const SELECT_LISTA = `
   id_producto, codigo_serial, nombre_prod, precio_compra, precio_venta, stock,
   prearmado, imagen, estado, fecha_creacion, id_marca, id_categoria, id_sucursal,
   marcas(nombre),
-  categoria_producto(nombre),
+  categoria_producto(nombre, tipo_registro),
   sucursal(nombre_sucursal),
   monitores(id_monitor)
 `
@@ -13,23 +13,10 @@ const SELECT_LISTA = `
 const SELECT_DETALLE = `
   *,
   marcas(nombre),
-  categoria_producto(nombre),
+  categoria_producto(nombre, tipo_registro),
   color(nombre),
   sucursal(nombre_sucursal),
-  monitores(*, Puertos_Monitores(*)),
-  productos_prearmado(
-    *,
-    componentes(
-      *,
-      marcas(nombre),
-      color(nombre),
-      memoria_ram(*),
-      discos_duros(*),
-      gpu(*),
-      motherboard(*),
-      cpu(*)
-    )
-  )
+  monitores(id_monitor)
 `
 
 export async function listarProductos() {
@@ -49,13 +36,6 @@ export async function obtenerProducto(id) {
     .eq('id_producto', id)
     .single()
 
-  if (error) throw error
-  return data
-}
-
-// Crea o actualiza todo (producto + monitor/puertos o prearmado/componentes) en una transacción
-export async function guardarProducto(payload) {
-  const { data, error } = await supabase.rpc('guardar_producto', { p: payload })
   if (error) throw error
   return data
 }

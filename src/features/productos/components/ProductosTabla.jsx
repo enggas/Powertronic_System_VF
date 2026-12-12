@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { STOCK_BAJO, TIPOS_PRODUCTO } from '../utils/constantes'
-import { detectarTipo } from '../utils/mapeos'
+import { STOCK_BAJO } from '../utils/constantes'
+import { detectarTipo, etiquetaTipo } from '../utils/etiquetas'
 import { formatoMoneda } from '../utils/formato'
 
 const CLASE_TIPO = {
@@ -72,7 +72,7 @@ export default function ProductosTabla({
                   </div>
                 </td>
                 <td data-label="Tipo">
-                  <span className={CLASE_TIPO[tipo]}>{TIPOS_PRODUCTO.find((t) => t.valor === tipo)?.etiqueta}</span>
+                  <span className={CLASE_TIPO[tipo]}>{etiquetaTipo(p)}</span>
                 </td>
                 <td data-label="Categoría">{p.categoria_producto?.nombre ?? '—'}</td>
                 <td data-label="Sucursal">{p.sucursal?.nombre_sucursal ?? '—'}</td>

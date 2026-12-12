@@ -5,6 +5,7 @@ import { useToast } from '../../admin/hooks/useToast'
 import { useSesion } from '../../auth/hooks/useSession'
 import { mensajeError } from '../../productos/utils/errores'
 import { formatoMoneda } from '../../productos/utils/formato'
+import EquipoForm from '../components/EquipoForm'
 import MonitorForm from '../components/MonitorForm'
 import { agregarUnidades, cambiarEstado, listarUnidades } from '../services/unidadesService'
 import '../../productos/productos.css'
@@ -22,6 +23,7 @@ export default function UnidadesPage() {
   const [ocupado, setOcupado] = useState(false)
   const [editando, setEditando] = useState(null)
   const cerrar = useCallback(() => setEditando(null), [])
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
   const puedeCambiar = ['Administrador', 'Vendedor', 'Tecnico'].includes(rol)
 
   useEffect(() => {
@@ -45,6 +47,11 @@ export default function UnidadesPage() {
     } finally {
       setOcupado(false)
     }
+  }
+
+  const guardado = () => {
+    cerrar()
+    recargar()
   }
 
   const agregar = (e) => {
@@ -102,7 +109,7 @@ export default function UnidadesPage() {
                     <th>{datos.tipo === 'equipo' ? 'Componentes' : 'Pulgadas'}</th>
                     <th className="num">Precio</th>
                     <th>Estado</th>
-                    {esAdmin && datos.tipo === 'monitor' && <th>Acciones</th>}
+                    {esAdmin && <th>Acciones</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -129,7 +136,7 @@ export default function UnidadesPage() {
                           ))}
                         </select>
                       </td>
-                      {esAdmin && datos.tipo === 'monitor' && (
+                      {esAdmin && (
                         <td className="td-acciones">
                           <button
                             type="button"
@@ -151,20 +158,21 @@ export default function UnidadesPage() {
 
       <Modal
         abierto={Boolean(editando)}
-        titulo={`Editar monitor #${editando?.numero ?? ''}`}
+        titulo={`Editar ${datos?.tipo ?? 'unidad'} #${editando?.numero ?? ''}`}
         onCerrar={cerrar}
         ancho="lg"
         cerrarFuera={false}
       >
-        {editando && (
-          <MonitorForm
+        {editando && datos.tipo === 'monitor' && (
+          <MonitorForm key={editando.id} monitor={editando} onCancelar={cerrar} onGuardado={guardado} />
+        )}
+        {editando && datos.tipo === 'equipo' && (
+          <EquipoForm
             key={editando.id}
-            monitor={editando}
+            equipo={editando}
             onCancelar={cerrar}
-            onGuardado={() => {
-              cerrar()
-              setVersion((v) => v + 1)
-            }}
+            onGuardado={guardado}
+            onCambio={recargar}
           />
         )}
       </Modal>
