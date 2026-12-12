@@ -1,26 +1,12 @@
 import { NavLink } from 'react-router-dom'
-
-const IconoCaja = (
-  <svg
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M21 8l-9-5-9 5 9 5 9-5z" />
-    <path d="M3 8v8l9 5 9-5V8" />
-    <path d="M12 13v8" />
-  </svg>
-)
-
-const ENLACES = [{ to: '/productos', etiqueta: 'Productos', icono: IconoCaja }]
+import { useSesion } from '../../auth/hooks/useSession'
+import { ROLES } from '../../auth/utils/rolesConfig'
+import Icono from './Icono'
 
 export default function AdminSideBar({ abierto, onCerrar }) {
+  const { rol } = useSesion()
+  const enlaces = ROLES[rol]?.menu ?? []
+
   return (
     <>
       {abierto && <div className="sidebar-fondo" onClick={onCerrar} aria-hidden="true" />}
@@ -32,9 +18,15 @@ export default function AdminSideBar({ abierto, onCerrar }) {
           </button>
         </div>
         <nav className="sidebar__nav">
-          {ENLACES.map((enlace) => (
-            <NavLink key={enlace.to} to={enlace.to} className="sidebar__enlace" onClick={onCerrar}>
-              {enlace.icono}
+          {enlaces.map((enlace) => (
+            <NavLink
+              key={enlace.to}
+              to={enlace.to}
+              end={enlace.end}
+              className="sidebar__enlace"
+              onClick={onCerrar}
+            >
+              <Icono nombre={enlace.icono} />
               {enlace.etiqueta}
             </NavLink>
           ))}

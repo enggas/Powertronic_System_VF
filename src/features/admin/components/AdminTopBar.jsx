@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSesion } from '../../auth/hooks/useSession'
+import { ROLES } from '../../auth/utils/rolesConfig'
 
 export default function AdminTopBar({ onAbrirMenu }) {
   const { perfil, rol, cerrarSesion } = useSesion()
@@ -15,7 +16,7 @@ export default function AdminTopBar({ onAbrirMenu }) {
       <button type="button" className="btn-icono topbar__menu" onClick={onAbrirMenu} aria-label="Abrir menú">
         ☰
       </button>
-      <span className="topbar__titulo">Panel de administración</span>
+      <span className="topbar__titulo">{ROLES[rol]?.titulo}</span>
       <div className="topbar__usuario">
         <div className="topbar__nombre">
           <strong>

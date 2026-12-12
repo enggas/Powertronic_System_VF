@@ -10,7 +10,7 @@ export default function LoginPage() {
   const [verPassword, setVerPassword] = useState(false)
 
   if (session) {
-    return <Navigate to={location.state?.desde ?? '/productos'} replace />
+    return <Navigate to={location.state?.desde ?? '/'} replace />
   }
 
   return (
