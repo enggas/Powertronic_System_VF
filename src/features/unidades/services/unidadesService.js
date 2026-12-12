@@ -29,3 +29,12 @@ export const cambiarEstado = async (tipo, id, estado) =>
 
 export const agregarUnidades = async (idProducto, cantidad) =>
   resultado(await supabase.rpc('agregar_unidades', { p_id: idProducto, p_cantidad: cantidad }))
+
+export const obtenerPuertos = async (idMonitor) =>
+  resultado(await supabase.rpc('puertos_de_monitor', { p_id: idMonitor }))
+
+export const guardarMonitor = async (idMonitor, datos) =>
+  resultado(await supabase.rpc('guardar_monitor', { p_id: idMonitor, p: datos }))
+
+export const copiarFichaMonitor = async (idMonitor) =>
+  resultado(await supabase.rpc('copiar_ficha_monitor', { p_monitor: idMonitor }))

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import Modal from '../../admin/components/Modal'
 import { useToast } from '../../admin/hooks/useToast'
 import { useSesion } from '../../auth/hooks/useSession'
 import { mensajeError } from '../../productos/utils/errores'
 import { formatoMoneda } from '../../productos/utils/formato'
+import MonitorForm from '../components/MonitorForm'
 import { agregarUnidades, cambiarEstado, listarUnidades } from '../services/unidadesService'
 import '../../productos/productos.css'
 
@@ -18,6 +20,8 @@ export default function UnidadesPage() {
   const [version, setVersion] = useState(0)
   const [cantidad, setCantidad] = useState('1')
   const [ocupado, setOcupado] = useState(false)
+  const [editando, setEditando] = useState(null)
+  const cerrar = useCallback(() => setEditando(null), [])
   const puedeCambiar = ['Administrador', 'Vendedor', 'Tecnico'].includes(rol)
 
   useEffect(() => {
@@ -98,6 +102,7 @@ export default function UnidadesPage() {
                     <th>{datos.tipo === 'equipo' ? 'Componentes' : 'Pulgadas'}</th>
                     <th className="num">Precio</th>
                     <th>Estado</th>
+                    {esAdmin && datos.tipo === 'monitor' && <th>Acciones</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -124,6 +129,17 @@ export default function UnidadesPage() {
                           ))}
                         </select>
                       </td>
+                      {esAdmin && datos.tipo === 'monitor' && (
+                        <td className="td-acciones">
+                          <button
+                            type="button"
+                            className="btn btn--primario btn--sm"
+                            onClick={() => setEditando({ ...u, numero: i + 1 })}
+                          >
+                            Editar
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -132,6 +148,26 @@ export default function UnidadesPage() {
           )}
         </>
       )}
+
+      <Modal
+        abierto={Boolean(editando)}
+        titulo={`Editar monitor #${editando?.numero ?? ''}`}
+        onCerrar={cerrar}
+        ancho="lg"
+        cerrarFuera={false}
+      >
+        {editando && (
+          <MonitorForm
+            key={editando.id}
+            monitor={editando}
+            onCancelar={cerrar}
+            onGuardado={() => {
+              cerrar()
+              setVersion((v) => v + 1)
+            }}
+          />
+        )}
+      </Modal>
     </section>
   )
 }
