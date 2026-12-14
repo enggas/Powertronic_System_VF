@@ -5,6 +5,7 @@ import RutaRol from '../features/auth/components/RutaRol.jsx'
 import InicioPorRol from '../features/auth/components/InicioPorRol.jsx'
 import { ROLES_VENTAS, TODOS_LOS_ROLES } from '../features/auth/utils/rolesConfig.js'
 import AdminLayout from '../features/admin/components/AdminLayout.jsx'
+import AdminPrecioComponentesPage from '../features/admin/pages/AdminPrecioComponentesPage.jsx'
 import ProductosPage from '../features/productos/pages/ProductosPage.jsx'
 import UnidadesPage from '../features/unidades/pages/UnidadesPage.jsx'
 import VendedorInicioPage from '../features/vendedor/pages/VendedorInicioPage.jsx'
@@ -24,6 +25,10 @@ export default function AppRoutes() {
           <Route element={<AdminLayout />}>
             <Route path="/productos" element={<ProductosPage />} />
             <Route path="/productos/:id/unidades" element={<UnidadesPage />} />
+            <Route
+              path="/componentes/precios"
+              element={<AdminPrecioComponentesPage />}
+            />
 
             <Route element={<RutaRol roles={ROLES_VENTAS} />}>
               <Route path="/vendedor" element={<VendedorInicioPage />} />

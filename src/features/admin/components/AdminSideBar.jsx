@@ -35,9 +35,28 @@ const IconoChip = (
   </svg>
 )
 
+const IconoPrecio = (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="8" x2="12" y2="12" />
+    <line x1="12" y1="16" x2="12" y2="16" />
+  </svg>
+)
+
 const ENLACES = [
   { to: '/productos', etiqueta: 'Productos', icono: IconoCaja },
   { to: '/componentes', etiqueta: 'Componentes', icono: IconoChip },
+  { to: '/componentes/precios', etiqueta: 'Precios de componentes', icono: IconoPrecio },
 ]
 
 export default function AdminSideBar({ abierto, onCerrar }) {
