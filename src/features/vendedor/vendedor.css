@@ -45,3 +45,125 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ================= Layout Vendedor ================= */
+.layout-vendedor {
+  display: flex;
+  min-height: 100svh;
+}
+.layout-vendedor__principal {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin-left: 260px;
+}
+.layout-vendedor__contenido {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Sidebar vendedor (fijo, no desplegable) ---------- */
+.sidebar-vendedor {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 260px;
+  background: var(--azul-900);
+  color: var(--blanco);
+  overflow-y: auto;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
+}
+.sidebar-vendedor__marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px;
+  font-size: 18px;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.sidebar-vendedor__nav {
+  flex: 1;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+.sidebar-vendedor__enlace {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  color: var(--blanco);
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.sidebar-vendedor__enlace:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.sidebar-vendedor__enlace svg {
+  flex-shrink: 0;
+}
+.sidebar-vendedor__enlace--activo {
+  background: rgba(255, 255, 255, 0.16);
+}
+.sidebar-vendedor__pie {
+  padding: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Topbar vendedor ---------- */
+.topbar-vendedor {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0 24px;
+  background: var(--blanco);
+  border-bottom: 1px solid var(--gris-claro);
+}
+.topbar-vendedor__titulo {
+  font-weight: 700;
+  color: var(--azul-900);
+  font-size: 18px;
+}
+.topbar-vendedor__usuario {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar-vendedor__nombre {
+  font-weight: 600;
+  color: var(--gris-900);
+}
+.topbar-vendedor__rol {
+  font-size: 12px;
+  color: var(--gris-500);
+}
+
+/* ---------- Responsive: ocultar sidebar en móvil, mostrar contenido completo ---------- */
+@media (max-width: 899px) {
+  .sidebar-vendedor {
+    display: none;
+  }
+  .layout-vendedor__contenido {
+    padding: 16px;
+  }
+}

@@ -9,12 +9,13 @@ import { obtenerResumen } from '../services/resumenService'
 import '../vendedor.css'
 
 export default function VendedorInicioPage() {
-  const { perfil, rol } = useSesion()
+  const { perfil, rol, cargando } = useSesion()
   const [resumen, setResumen] = useState(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
+    if (!perfil) return
     let activo = true
     obtenerResumen(perfil.id_perfil)
       .then((datos) => activo && setResumen(datos))
@@ -22,7 +23,17 @@ export default function VendedorInicioPage() {
     return () => {
       activo = false
     }
-  }, [perfil.id_perfil, version])
+  }, [perfil, version])
+
+  // Si aún no se cargó la sesión/perfil, mostrar estado de carga
+  if (cargando || !perfil || !rol) {
+    return (
+      <div className="cargando cargando--pantalla">
+        <span className="spinner" aria-hidden="true" />
+        Cargando panel de ventas…
+      </div>
+    )
+  }
 
   const reintentar = () => {
     setError('')
@@ -36,7 +47,8 @@ export default function VendedorInicioPage() {
     { titulo: 'Facturas por cobrar', valor: valor('porCobrar') },
     { titulo: 'Clientes registrados', valor: valor('clientes') },
   ]
-  const accesos = ROLES[rol].menu.filter((m) => m.icono !== 'inicio' && m.icono !== 'venta')
+  const menu = ROLES[rol]?.menu ?? []
+  const accesos = menu.filter((m) => m.icono !== 'inicio' && m.icono !== 'venta')
 
   return (
     <section>

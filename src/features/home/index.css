@@ -7,6 +7,7 @@
   --azul-700: #1a4178;
   --azul-100: #e6edf7;
   --azul-50: #f2f6fb;
+  --azul: var(--azul-900);
   --gris-900: #1f2933;
   --gris-700: #374151;
   --gris-500: #6b7280;
