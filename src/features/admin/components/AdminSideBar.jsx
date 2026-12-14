@@ -37,7 +37,7 @@ const IconoChip = (
 
 const ENLACES = [
   { to: '/productos', etiqueta: 'Productos', icono: IconoCaja },
-  { to: '/componentes', etiqueta: 'Componentes', icono: IconoChip },
+  { to: '/componentes/precios', etiqueta: 'Componentes', icono: IconoChip },
 ]
 
 export default function AdminSideBar({ abierto, onCerrar }) {

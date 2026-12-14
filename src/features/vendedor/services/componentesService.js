@@ -45,3 +45,13 @@ export async function listarComponentesSueltos() {
     }
   })
 }
+
+// Cambia el precio de venta de un componente suelto (solo administrador)
+export async function actualizarPrecioComponente(id, precio) {
+  const { error } = await supabase
+    .from('componentes')
+    .update({ precio_venta: Number(precio) })
+    .eq('id_componente', id)
+
+  if (error) throw error
+}

@@ -5,12 +5,16 @@ import RutaRol from '../features/auth/components/RutaRol.jsx'
 import InicioPorRol from '../features/auth/components/InicioPorRol.jsx'
 import { ROLES_VENTAS, TODOS_LOS_ROLES } from '../features/auth/utils/rolesConfig.js'
 import AdminLayout from '../features/admin/components/AdminLayout.jsx'
+import AdminPrecioComponentesPage from '../features/admin/pages/AdminPrecioComponentesPage.jsx'
 import ProductosPage from '../features/productos/pages/ProductosPage.jsx'
 import UnidadesPage from '../features/unidades/pages/UnidadesPage.jsx'
+import VendedorLayout from '../features/vendedor/components/VendedorLayout.jsx'
 import VendedorInicioPage from '../features/vendedor/pages/VendedorInicioPage.jsx'
 import ClientesPage from '../features/vendedor/pages/ClientesPage.jsx'
 import ComponentesPage from '../features/vendedor/pages/ComponentesPage.jsx'
-import EnConstruccionPage from '../features/vendedor/pages/EnConstruccionPage.jsx'
+import NuevaVentaPage from '../features/vendedor/pages/NuevaVentaPage.jsx'
+import FacturasPage from '../features/vendedor/pages/FacturasPage.jsx'
+import AbonosPage from '../features/vendedor/pages/AbonosPage.jsx'
 
 export default function AppRoutes() {
   return (
@@ -21,20 +25,28 @@ export default function AppRoutes() {
         <Route element={<RutaRol roles={TODOS_LOS_ROLES} />}>
           <Route path="/" element={<InicioPorRol />} />
 
+          {/* Admin: solo Administrador, con AdminLayout */}
           <Route element={<AdminLayout />}>
-            <Route path="/productos" element={<ProductosPage />} />
-            <Route path="/productos/:id/unidades" element={<UnidadesPage />} />
+            <Route element={<RutaRol roles={['Administrador']} />}>
+              <Route path="/productos" element={<ProductosPage />} />
+              <Route path="/productos/:id/unidades" element={<UnidadesPage />} />
+              <Route
+                path="/componentes/precios"
+                element={<AdminPrecioComponentesPage />}
+              />
+            </Route>
+          </Route>
 
+          {/* Vendedor y Miscelaneo: con VendedorLayout */}
+          <Route element={<VendedorLayout />}>
             <Route element={<RutaRol roles={ROLES_VENTAS} />}>
               <Route path="/vendedor" element={<VendedorInicioPage />} />
-              <Route
-                path="/vendedor/nueva-venta"
-                element={<EnConstruccionPage titulo="Nueva venta" fase={4} />}
-              />
+              <Route path="/vendedor/productos" element={<ProductosPage />} />
+              <Route path="/vendedor/nueva-venta" element={<NuevaVentaPage />} />
               <Route path="/vendedor/componentes" element={<ComponentesPage />} />
               <Route path="/vendedor/clientes" element={<ClientesPage />} />
-              <Route path="/vendedor/facturas" element={<EnConstruccionPage titulo="Facturas" fase={5} />} />
-              <Route path="/vendedor/abonos" element={<EnConstruccionPage titulo="Abonos" fase={5} />} />
+              <Route path="/vendedor/facturas" element={<FacturasPage />} />
+              <Route path="/vendedor/abonos" element={<AbonosPage />} />
             </Route>
           </Route>
         </Route>
