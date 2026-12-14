@@ -1,0 +1,26 @@
+.consulta-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.consulta-filtros input {
+  flex: 2 1 260px;
+}
+.consulta-filtros select {
+  flex: 1 1 180px;
+  width: auto;
+}
+.consulta-conteo {
+  margin-bottom: 0.75rem;
+  font-size: 0.88rem;
+  color: var(--gris-500);
+}
+.consulta-detalle {
+  display: block;
+  color: var(--gris-500);
+  font-size: 0.8rem;
+}
+.tabla td {
+  overflow-wrap: anywhere;
+}

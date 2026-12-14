@@ -5,6 +5,7 @@ const MENU_VENTAS = [
   { to: '/vendedor', etiqueta: 'Inicio', icono: 'inicio', end: true },
   { to: '/vendedor/nueva-venta', etiqueta: 'Nueva venta', icono: 'venta' },
   PRODUCTOS,
+  { to: '/vendedor/componentes', etiqueta: 'Componentes', icono: 'chip' },
   { to: '/vendedor/clientes', etiqueta: 'Clientes', icono: 'clientes' },
   { to: '/vendedor/facturas', etiqueta: 'Facturas', icono: 'factura' },
   { to: '/vendedor/abonos', etiqueta: 'Abonos', icono: 'abono' },
