@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 .env
+contexto.txt
+RF.docx
+Bd.md
 
 # Editor directories and files
 .vscode/*

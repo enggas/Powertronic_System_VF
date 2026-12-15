@@ -15,6 +15,11 @@ import ComponentesPage from '../features/vendedor/pages/ComponentesPage.jsx'
 import NuevaVentaPage from '../features/vendedor/pages/NuevaVentaPage.jsx'
 import FacturasPage from '../features/vendedor/pages/FacturasPage.jsx'
 import AbonosPage from '../features/vendedor/pages/AbonosPage.jsx'
+import { ROLES_TECNICO } from '../features/auth/utils/rolesConfig.js'
+import TecnicoLayout from '../features/tecnico/components/TecnicoLayout.jsx'
+import TecnicoInicioPage from '../features/tecnico/pages/TecnicoInicioPage.jsx'
+import TecnicoOrdenesPage from '../features/tecnico/pages/TecnicoOrdenesPage.jsx'
+import TecnicoOrdenDetallePage from '../features/tecnico/pages/TecnicoOrdenDetallePage.jsx'
 
 export default function AppRoutes() {
   return (
@@ -47,6 +52,15 @@ export default function AppRoutes() {
               <Route path="/vendedor/clientes" element={<ClientesPage />} />
               <Route path="/vendedor/facturas" element={<FacturasPage />} />
               <Route path="/vendedor/abonos" element={<AbonosPage />} />
+            </Route>
+          </Route>
+
+          {/* Tecnico y Miscelaneo: con TecnicoLayout */}
+          <Route element={<TecnicoLayout />}>
+            <Route element={<RutaRol roles={ROLES_TECNICO} />}>
+              <Route path="/tecnico" element={<TecnicoInicioPage />} />
+              <Route path="/tecnico/ordenes" element={<TecnicoOrdenesPage />} />
+              <Route path="/tecnico/ordenes/:id" element={<TecnicoOrdenDetallePage />} />
             </Route>
           </Route>
         </Route>

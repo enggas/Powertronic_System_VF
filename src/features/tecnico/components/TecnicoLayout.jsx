@@ -1,0 +1,58 @@
+import { Outlet, NavLink } from 'react-router-dom'
+import { useSesion } from '../../auth/hooks/useSession'
+import Icono from '../../admin/components/Icono'
+import { ROLES_TECNICO, MENU_TECNICO } from '../../auth/utils/rolesConfig'
+import '../tecnico.css'
+
+const ENLACES = MENU_TECNICO.filter((e) => e.icono !== 'inicio')
+
+export default function TecnicoLayout() {
+  const { perfil, cerrarSesion } = useSesion()
+  const esTecnico = ROLES_TECNICO.includes(perfil?.roles?.nombre ?? '')
+
+  if (!esTecnico) {
+    return null
+  }
+
+  return (
+    <div className="layout-tecnico">
+      <aside className="sidebar-tecnico" aria-label="Menú técnico">
+        <div className="sidebar-tecnico__marca">
+          <span>Powertronic</span>
+        </div>
+        <nav className="sidebar-tecnico__nav">
+          {ENLACES.map((enlace) => (
+            <NavLink
+              key={enlace.to}
+              to={enlace.to}
+              className="sidebar-tecnico__enlace"
+              end={enlace.end}
+            >
+              <Icono nombre={enlace.icono} tamano={20} />
+              <span>{enlace.etiqueta}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-tecnico__pie">
+          <button type="button" className="btn btn--texto btn--sm" onClick={cerrarSesion}>
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
+
+      <div className="layout-tecnico__principal">
+        <header className="topbar-tecnico">
+          <div className="topbar-tecnico__titulo">Panel técnico</div>
+          <div className="topbar-tecnico__usuario">
+            <span className="topbar-tecnico__nombre">{perfil?.nombre ?? 'Usuario'}</span>
+            <span className="topbar-tecnico__rol">{perfil?.roles?.nombre ?? ''}</span>
+          </div>
+        </header>
+
+        <main className="layout-tecnico__contenido">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}
