@@ -1,6 +1,11 @@
 import { supabase } from '../../../config/supabaseClient'
 
-const formatoMoneda = (valor) => Number(valor || 0)
+const numero = (valor) => Number(valor || 0)
+
+const resultado = ({ data, error }) => {
+  if (error) throw error
+  return data
+}
 
 // ==================== CLIENTES ====================
 
@@ -27,29 +32,86 @@ export async function listarTipoPagos() {
   return data ?? []
 }
 
-// ==================== PRODUCTOS PARA VENTA ====================
+// ==================== ARTÍCULOS PARA VENTA ====================
+// Todos se normalizan a: { clave, tipo, id, nombre, serial, detalle, precio, stock }
+// tipo: 'producto' | 'componente' | 'equipo' | 'monitor'
 
-export async function listarProductosVenta() {
-  const { data, error } = await supabase
-    .from('producto')
-    .select('id_producto, codigo_serial, nombre_prod, precio_venta, stock, estado')
-    .eq('estado', true)
-    .order('nombre_prod')
+export async function listarArticulosVenta() {
+  const [productos, componentes, equipos, monitores] = await Promise.all([
+    supabase
+      .from('producto')
+      .select('id_producto, codigo_serial, nombre_prod, precio_venta, stock, prearmado, categoria_producto(tipo_registro), monitores(id_monitor)')
+      .eq('estado', true)
+      .gt('stock', 0)
+      .order('nombre_prod'),
+    supabase
+      .from('componentes')
+      .select('id_componente, codigo_serial, nombre_componente, precio_venta, stock')
+      .eq('estado', true)
+      .is('id_prod_pre', null)
+      .gt('stock', 0)
+      .order('nombre_componente'),
+    supabase
+      .from('v_equipos')
+      .select('id_prod_pre, codigo_serial, nombre_prod, precio_venta, num_componentes')
+      .eq('estado', 'disponible')
+      .order('nombre_prod'),
+    supabase
+      .from('v_monitores')
+      .select('id_monitor, codigo_serial, nombre_prod, pulgadas, precio_venta')
+      .eq('estado', 'disponible')
+      .order('nombre_prod'),
+  ])
 
-  if (error) throw error
-  return data ?? []
-}
+  const generales = resultado(productos).filter(
+    (p) =>
+      !p.prearmado &&
+      !p.monitores?.length &&
+      (p.categoria_producto?.tipo_registro ?? 'general') === 'general',
+  )
 
-export async function listarComponentesVenta() {
-  const { data, error } = await supabase
-    .from('componentes')
-    .select('id_componente, codigo_serial, nombre_componente, precio_venta, stock, estado')
-    .eq('estado', true)
-    .gt('stock', 0)
-    .order('nombre_componente')
-
-  if (error) throw error
-  return data ?? []
+  return [
+    ...generales.map((p) => ({
+      clave: `producto-${p.id_producto}`,
+      tipo: 'producto',
+      id: p.id_producto,
+      nombre: p.nombre_prod,
+      serial: p.codigo_serial || '',
+      detalle: '',
+      precio: numero(p.precio_venta),
+      stock: p.stock,
+    })),
+    ...resultado(componentes).map((c) => ({
+      clave: `componente-${c.id_componente}`,
+      tipo: 'componente',
+      id: c.id_componente,
+      nombre: c.nombre_componente,
+      serial: c.codigo_serial || '',
+      detalle: '',
+      precio: numero(c.precio_venta),
+      stock: c.stock,
+    })),
+    ...resultado(equipos).map((e) => ({
+      clave: `equipo-${e.id_prod_pre}`,
+      tipo: 'equipo',
+      id: e.id_prod_pre,
+      nombre: e.nombre_prod,
+      serial: e.codigo_serial || '',
+      detalle: `${e.num_componentes} componentes`,
+      precio: numero(e.precio_venta),
+      stock: 1,
+    })),
+    ...resultado(monitores).map((m) => ({
+      clave: `monitor-${m.id_monitor}`,
+      tipo: 'monitor',
+      id: m.id_monitor,
+      nombre: m.nombre_prod,
+      serial: m.codigo_serial || '',
+      detalle: m.pulgadas ? `${m.pulgadas}"` : '',
+      precio: numero(m.precio_venta),
+      stock: 1,
+    })),
+  ]
 }
 
 // ==================== FACTURAS ====================
@@ -96,96 +158,21 @@ export async function obtenerFactura(id) {
 }
 
 // ==================== VENTAS ====================
+// Todo ocurre en una sola transacción dentro de la función SQL crear_venta.
+// items: [{ tipo, id, cantidad }]. Los precios, IVA y stock los calcula el servidor.
 
-export async function crearVenta(datosFactura, items) {
-  // 1. Crear la factura
-  const { data: factura, error: errorFactura } = await supabase
-    .from('factura')
-    .insert([
-      {
-        num_factura: datosFactura.num_factura,
-        id_tipo_pago: datosFactura.id_tipo_pago,
-        subtotal_cs: datosFactura.subtotal_cs,
-        subtotal_d: datosFactura.subtotal_d,
-        iva: datosFactura.iva,
-        total_cs: datosFactura.total_cs,
-        total_d: datosFactura.total_d,
-        id_cliente: datosFactura.id_cliente,
-        id_vendedor: datosFactura.id_vendedor,
-        id_sucursal: datosFactura.id_sucursal,
-        tasa_cambio: datosFactura.tasa_cambio,
-        cancelada: false,
-        anulada: false,
-        fecha_creacion: new Date().toISOString(),
-      },
-    ])
-    .select()
-    .single()
+export async function crearVenta({ id_cliente, id_tipo_pago, tasa_cambio, items }) {
+  const { data, error } = await supabase.rpc('crear_venta', {
+    p: {
+      id_cliente,
+      id_tipo_pago,
+      tasa_cambio,
+      items: items.map((i) => ({ tipo: i.tipo, id: i.id, cantidad: i.cantidad })),
+    },
+  })
 
-  if (errorFactura) throw errorFactura
-
-  // 2. Crear la venta vinculada a la factura
-  const { data: venta, error: errorVenta } = await supabase
-    .from('ventas')
-    .insert([
-      {
-        id_factura: factura.id_factura,
-        total_cs: factura.total_cs,
-        total_d: factura.total_d,
-        fecha_creacion: new Date().toISOString(),
-      },
-    ])
-    .select()
-    .single()
-
-  if (errorVenta) throw errorVenta
-
-  // 3. Crear los detalles de venta
-  const detalles = items.map((item) => ({
-    id_venta: venta.id_venta,
-    id_prod: item.id_prod ?? null,
-    id_componente: item.id_componente ?? null,
-    id_prod_pre: item.id_prod_pre ?? null,
-    id_monitor: item.id_monitor ?? null,
-    cantidad: item.cantidad,
-    total_cs: item.total_cs,
-    total_d: item.total_d,
-  }))
-
-  const { error: errorDetalle } = await supabase.from('det_ventas').insert(detalles)
-  if (errorDetalle) throw errorDetalle
-
-  // 4. Descontar stock de productos y componentes
-  for (const item of items) {
-    if (item.id_prod && item.cantidad > 0) {
-      const { data: prod } = await supabase
-        .from('producto')
-        .select('stock')
-        .eq('id_producto', item.id_prod)
-        .single()
-      if (prod) {
-        await supabase
-          .from('producto')
-          .update({ stock: prod.stock - item.cantidad })
-          .eq('id_producto', item.id_prod)
-      }
-    }
-    if (item.id_componente && item.cantidad > 0) {
-      const { data: comp } = await supabase
-        .from('componentes')
-        .select('stock')
-        .eq('id_componente', item.id_componente)
-        .single()
-      if (comp) {
-        await supabase
-          .from('componentes')
-          .update({ stock: comp.stock - item.cantidad })
-          .eq('id_componente', item.id_componente)
-      }
-    }
-  }
-
-  return { factura, venta }
+  if (error) throw error
+  return data
 }
 
 // ==================== ABONOS A FACTURAS ====================
@@ -216,14 +203,12 @@ export async function calcularSaldoFactura(idFactura) {
 
   if (error) throw error
 
-  const totalAbonos = factura.pagos_factura?.reduce(
-    (sum, p) => sum + formatoMoneda(p.abono_total),
-    0
-  ) ?? 0
+  const totalAbonos =
+    factura.pagos_factura?.reduce((sum, p) => sum + numero(p.abono_total), 0) ?? 0
 
   return {
-    total: formatoMoneda(factura.total_cs),
+    total: numero(factura.total_cs),
     abonados: totalAbonos,
-    saldo: formatoMoneda(factura.total_cs) - totalAbonos,
+    saldo: numero(factura.total_cs) - totalAbonos,
   }
 }

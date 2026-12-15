@@ -1,0 +1,160 @@
+/* ================= Nueva venta ================= */
+.venta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.venta__principal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.venta__bloque {
+  margin: 0;
+  min-width: 0;
+}
+.venta__titulo {
+  padding: 0;
+  margin-bottom: 0.85rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--azul-900);
+}
+fieldset.venta__bloque {
+  display: block;
+}
+fieldset.venta__bloque .venta__titulo {
+  float: left;
+  width: 100%;
+}
+fieldset.venta__bloque .venta__titulo + * {
+  clear: both;
+}
+.venta__sin-resultados {
+  margin-top: 0.75rem;
+}
+
+/* Resultados de búsqueda */
+.venta-resultados {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.venta-resultado {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.venta-resultado:hover {
+  border-color: var(--azul-700);
+  background: var(--azul-50);
+}
+.venta-resultado__info strong {
+  display: block;
+  color: var(--gris-900);
+}
+.venta-resultado__info small {
+  color: var(--gris-500);
+  font-size: 0.82rem;
+}
+.venta-resultado__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.venta-resultado__meta small {
+  color: var(--gris-500);
+}
+.venta-resultado__precio {
+  font-weight: 700;
+  color: var(--azul-900);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cantidad */
+.venta-cantidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.venta-cantidad span {
+  min-width: 1.75rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Resumen */
+.venta__resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.venta-totales {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.venta-totales > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--gris-700);
+}
+.venta-totales dt,
+.venta-totales dd {
+  margin: 0;
+}
+.venta-totales dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.venta-totales__total {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--gris-200);
+  border-bottom: 1px solid var(--gris-200);
+  font-size: 1.2rem;
+  color: var(--azul-900) !important;
+}
+.venta-totales__total dd {
+  font-weight: 800;
+}
+
+/* Escritorio: resumen fijo a la derecha */
+@media (min-width: 1000px) {
+  .venta {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .venta__resumen {
+    position: sticky;
+    top: 80px;
+  }
+}
+
+/* Móvil: botón de resumen cómodo para el pulgar */
+@media (max-width: 560px) {
+  .venta-resultado {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .venta-cantidad .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
