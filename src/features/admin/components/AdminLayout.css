@@ -1,0 +1,6 @@
+/* En celular y tablet el menú debe quedar encima del fondo oscuro (z-index 40) */
+@media (max-width: 900px) {
+  .layout .sidebar {
+    z-index: 50;
+  }
+}

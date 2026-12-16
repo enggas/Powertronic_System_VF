@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import AdminSideBar from './AdminSideBar'
 import AdminTopBar from './AdminTopBar'
+import './AdminLayout.css'
 
 export default function AdminLayout() {
   const [menuAbierto, setMenuAbierto] = useState(false)

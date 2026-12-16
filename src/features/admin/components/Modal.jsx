@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react'
+import './Modal.css'
 
 export default function Modal({
   abierto,
@@ -32,7 +33,7 @@ export default function Modal({
 
   return (
     <div
-      className="modal-fondo"
+      className="modal-fondo modal-fondo--global"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && cerrarFuera && !bloqueado) onCerrar()
       }}
