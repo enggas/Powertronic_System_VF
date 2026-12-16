@@ -5,6 +5,7 @@ import RutaRol from '../features/auth/components/RutaRol.jsx'
 import InicioPorRol from '../features/auth/components/InicioPorRol.jsx'
 import { ROLES_VENTAS, TODOS_LOS_ROLES } from '../features/auth/utils/rolesConfig.js'
 import AdminLayout from '../features/admin/components/AdminLayout.jsx'
+import AdminDashboardPage from '../features/admin/pages/AdminDashboardPage.jsx'
 import AdminPrecioComponentesPage from '../features/admin/pages/AdminPrecioComponentesPage.jsx'
 import ProductosPage from '../features/productos/pages/ProductosPage.jsx'
 import UnidadesPage from '../features/unidades/pages/UnidadesPage.jsx'
@@ -21,6 +22,16 @@ import TecnicoInicioPage from '../features/tecnico/pages/TecnicoInicioPage.jsx'
 import TecnicoOrdenesPage from '../features/tecnico/pages/TecnicoOrdenesPage.jsx'
 import TecnicoOrdenDetallePage from '../features/tecnico/pages/TecnicoOrdenDetallePage.jsx'
 
+// Páginas del módulo admin (se crean conforme se implementan)
+import AdminInventarioPage from '../features/admin/pages/AdminInventarioPage.jsx'
+import AdminUsuariosPage from '../features/admin/pages/AdminUsuariosPage.jsx'
+import AdminSucursalesPage from '../features/admin/pages/AdminSucursalesPage.jsx'
+import AdminCatalogoPage from '../features/admin/pages/AdminCatalogoPage.jsx'
+import AdminComprasPage from '../features/admin/pages/AdminComprasPage.jsx'
+import AdminFacturasPage from '../features/admin/pages/AdminFacturasPage.jsx'
+import AdminReparacionesPage from '../features/admin/pages/AdminReparacionesPage.jsx'
+import AdminConfiguracionPage from '../features/admin/pages/AdminConfiguracionPage.jsx'
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -33,12 +44,18 @@ export default function AppRoutes() {
           {/* Admin: solo Administrador, con AdminLayout */}
           <Route element={<AdminLayout />}>
             <Route element={<RutaRol roles={['Administrador']} />}>
+              <Route path="/admin" element={<AdminDashboardPage />} />
               <Route path="/productos" element={<ProductosPage />} />
               <Route path="/productos/:id/unidades" element={<UnidadesPage />} />
-              <Route
-                path="/componentes/precios"
-                element={<AdminPrecioComponentesPage />}
-              />
+              <Route path="/componentes/precios" element={<AdminPrecioComponentesPage />} />
+              <Route path="/admin/inventario" element={<AdminInventarioPage />} />
+              <Route path="/admin/usuarios" element={<AdminUsuariosPage />} />
+              <Route path="/admin/sucursales" element={<AdminSucursalesPage />} />
+              <Route path="/admin/catalogo/:catalogo" element={<AdminCatalogoPage />} />
+              <Route path="/admin/compras" element={<AdminComprasPage />} />
+              <Route path="/admin/facturas" element={<AdminFacturasPage />} />
+              <Route path="/admin/reparaciones" element={<AdminReparacionesPage />} />
+              <Route path="/admin/configuracion" element={<AdminConfiguracionPage />} />
             </Route>
           </Route>
 
