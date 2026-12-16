@@ -1,0 +1,35 @@
+/* Estilos propios del componente Modal.
+   Usan .modal-fondo--global para que otros módulos no los sobrescriban. */
+.modal-fondo.modal-fondo--global {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal-fondo--global .modal {
+  max-height: calc(100dvh - 2rem);
+}
+.modal-fondo--global .modal--sm {
+  max-width: 440px;
+}
+.modal-fondo--global .modal--md {
+  max-width: 640px;
+}
+.modal-fondo--global .modal--lg {
+  max-width: 980px;
+}
+
+/* Celular: el modal ocupa toda la pantalla */
+@media (max-width: 640px) {
+  .modal-fondo.modal-fondo--global {
+    align-items: stretch;
+    padding: 0;
+  }
+  .modal-fondo--global .modal {
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
