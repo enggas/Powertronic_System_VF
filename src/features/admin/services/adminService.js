@@ -44,6 +44,8 @@ export async function listarComponentesAdmin({ idSucursal } = {}) {
 
 // ==================== USUARIOS (perfiles + roles) ====================
 
+// perfiles y sucursal tienen dos relaciones (perfiles.id_sucursal y sucursal.encargado),
+// por eso se indica la clave foránea correcta en el embed.
 export async function listarUsuarios() {
   const { data, error } = await supabase
     .from('perfiles')
@@ -51,7 +53,7 @@ export async function listarUsuarios() {
       id_perfil, nombre, apellidos, telefono, direccion, estado,
       fecha_creacion, id_sucursal,
       roles(id_rol, nombre, estado),
-      sucursal(nombre_sucursal)
+      sucursal!perfiles_id_sucursal_fkey(nombre_sucursal)
     `)
     .order('nombre')
 
@@ -99,13 +101,16 @@ export async function listarRoles() {
 
 // ==================== SUCURSALES ====================
 
+// Columnas reales de sucursal: id_sucursal, nombre_sucursal, direccion, telefono,
+// encargado (id del perfil), fecha_inauguracion, estado.
+// "encargado" queda como ID; el nombre del encargado llega en "encargado_perfil".
 export async function listarSucursales() {
   const { data, error } = await supabase
     .from('sucursal')
     .select(`
-      id_sucursal, nombre_sucursal, direccion, telefono, email, ciudad,
+      id_sucursal, nombre_sucursal, direccion, telefono,
       estado, fecha_inauguracion, encargado,
-      encargado(nombre, apellidos)
+      encargado_perfil:perfiles!fk_sucursal_encargado(nombre, apellidos)
     `)
     .order('nombre_sucursal')
 
@@ -118,8 +123,6 @@ export async function guardarSucursal(datos, id) {
     nombre_sucursal: datos.nombre_sucursal.trim(),
     direccion: datos.direccion.trim() || null,
     telefono: datos.telefono.trim() || null,
-    email: datos.email.trim() || null,
-    ciudad: datos.ciudad.trim() || null,
     encargado: datos.encargado ? Number(datos.encargado) : null,
     estado: datos.estado !== false,
   }

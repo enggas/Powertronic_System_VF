@@ -38,7 +38,7 @@ export default function AdminUsuariosPage() {
   const [guardando, setGuardando] = useState(false)
 
   // Confirmación
-  const [confirmacion, setConfirmacion] = useState(null) // { accion, id, nombre }
+  const [confirmacion, setConfirmacion] = useState(null) // { accion, id, nombre, nuevoEstado }
   const [procesando, setProcesando] = useState(false)
 
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
@@ -222,6 +222,23 @@ export default function AdminUsuariosPage() {
 
   const rolSeleccionado = roles.find((r) => r.id_rol === Number(form.id_rol))
   const esAdminRol = rolSeleccionado?.nombre === 'Administrador'
+
+  // Textos del modal de confirmación. Se calculan con seguridad porque
+  // React evalúa estas props aunque el modal esté cerrado (confirmacion = null).
+  const tituloConfirmacion = confirmacion
+    ? confirmacion.accion === 'estado'
+      ? `${confirmacion.nuevoEstado ? 'Activar' : 'Desactivar'} usuario`
+      : 'Desactivar usuario'
+    : ''
+
+  const mensajeConfirmacion = confirmacion
+    ? confirmacion.accion === 'estado'
+      ? `¿${confirmacion.nuevoEstado ? 'Activar' : 'Desactivar'} a “${confirmacion.nombre}”?`
+      : `¿Desactivar a “${confirmacion.nombre}”? Se conservará su historial.`
+    : ''
+
+  const textoBotonConfirmacion =
+    confirmacion?.accion === 'estado' && confirmacion.nuevoEstado ? 'Activar' : 'Desactivar'
 
   return (
     <section className="modulo">
@@ -460,17 +477,9 @@ export default function AdminUsuariosPage() {
 
       <ConfirmModal
         abierto={Boolean(confirmacion)}
-        titulo={
-          confirmacion?.accion === 'estado'
-            ? `${confirmacion.nuevoEstado ? 'Activar' : 'Desactivar'} usuario`
-            : 'Desactivar usuario'
-        }
-        mensaje={
-          confirmacion?.accion === 'estado'
-            ? `¿${confirmacion.nuevoEstado ? 'Activar' : 'Desactivar'} a “${confirmacion.nombre}”?`
-            : `¿Desactivar a “${confirmacion.nombre}”? Se conservará su historial.`
-        }
-        textoConfirmar={confirmacion?.accion === 'estado' ? (confirmacion.nuevoEstado ? 'Activar' : 'Desactivar') : 'Desactivar'}
+        titulo={tituloConfirmacion}
+        mensaje={mensajeConfirmacion}
+        textoConfirmar={textoBotonConfirmacion}
         peligro={true}
         procesando={procesando}
         onConfirmar={ejecutarConfirmacion}

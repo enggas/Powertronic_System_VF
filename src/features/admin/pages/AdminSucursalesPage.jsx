@@ -12,6 +12,14 @@ import {
 import { mensajeError } from '../../productos/utils/errores'
 import '../admin.css'
 
+const FORM_VACIO = {
+  nombre_sucursal: '',
+  direccion: '',
+  telefono: '',
+  encargado: '',
+  estado: true,
+}
+
 export default function AdminSucursalesPage() {
   const toast = useToast()
   const { esAdmin } = useSesion()
@@ -24,15 +32,7 @@ export default function AdminSucursalesPage() {
   // Formulario
   const [formularioAbierto, setFormularioAbierto] = useState(false)
   const [editandoId, setEditandoId] = useState(null)
-  const [form, setForm] = useState({
-    nombre_sucursal: '',
-    direccion: '',
-    telefono: '',
-    email: '',
-    ciudad: '',
-    encargado: '',
-    estado: true,
-  })
+  const [form, setForm] = useState(FORM_VACIO)
   const [guardando, setGuardando] = useState(false)
 
   // Confirmación
@@ -67,15 +67,7 @@ export default function AdminSucursalesPage() {
   }, [cargarDatos, version])
 
   const limpiarFormulario = useCallback(() => {
-    setForm({
-      nombre_sucursal: '',
-      direccion: '',
-      telefono: '',
-      email: '',
-      ciudad: '',
-      encargado: '',
-      estado: true,
-    })
+    setForm(FORM_VACIO)
     setEditandoId(null)
   }, [])
 
@@ -89,8 +81,6 @@ export default function AdminSucursalesPage() {
       nombre_sucursal: sucursal.nombre_sucursal || '',
       direccion: sucursal.direccion || '',
       telefono: sucursal.telefono || '',
-      email: sucursal.email || '',
-      ciudad: sucursal.ciudad || '',
       encargado: String(sucursal.encargado ?? ''),
       estado: sucursal.estado !== false,
     })
@@ -245,8 +235,8 @@ export default function AdminSucursalesPage() {
             </thead>
             <tbody>
               {sucursales.map((s) => {
-                const encargadoNombre = s.encargado
-                  ? `${s.encargado.nombre} ${s.encargado.apellidos}`
+                const encargadoNombre = s.encargado_perfil
+                  ? `${s.encargado_perfil.nombre} ${s.encargado_perfil.apellidos}`
                   : 'Sin asignar'
                 return (
                   <tr key={s.id_sucursal} className={s.estado ? '' : 'fila--inactiva'}>
@@ -336,28 +326,6 @@ export default function AdminSucursalesPage() {
               value={form.telefono}
               onChange={(e) => setForm({ ...form, telefono: e.target.value })}
               placeholder="Ej. 2222-0000"
-            />
-          </div>
-
-          <div className="campo">
-            <label className="campo__etiqueta">Email de contacto</label>
-            <input
-              className="input"
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="Ej. sucursal@powertronic.com"
-            />
-          </div>
-
-          <div className="campo">
-            <label className="campo__etiqueta">Ciudad</label>
-            <input
-              className="input"
-              type="text"
-              value={form.ciudad}
-              onChange={(e) => setForm({ ...form, ciudad: e.target.value })}
-              placeholder="Ej. Managua"
             />
           </div>
 
