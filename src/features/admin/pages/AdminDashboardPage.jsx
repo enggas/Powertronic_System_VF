@@ -1,45 +1,279 @@
+import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
+import { useToast } from '../hooks/useToast'
+import {
+  listarFacturasAdmin,
+  listarReparaciones,
+  listarProductosAdmin,
+  listarSucursales,
+} from '../services/adminService'
+import { formatoMoneda } from '../../productos/utils/formato'
+import { mensajeError } from '../../productos/utils/errores'
 import StatCard from '../components/StatCard'
 import { MENU_ADMIN } from '../utils/menuAdmin'
+import '../admin.css'
 
 export default function AdminDashboardPage() {
   const { perfil } = useOutletContext()
+  const toast = useToast()
+  const [sucursales, setSucursales] = useState([])
+  const [sucursalSeleccionada, setSucursalSeleccionada] = useState('')
+
+  // Indicadores
+  const [indicadores, setIndicadores] = useState({
+    ventasHoy: 0,
+    facturasPendientes: 0,
+    reparacionesCurso: 0,
+    stockBajo: 0,
+  })
+  const [alertas, setAlertas] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  const recargar = () => {
+    setError('')
+    setCargando(true)
+    Promise.all([
+      cargarSucursales(),
+      cargarIndicadores(),
+      cargarAlertas(),
+    ])
+      .finally(() => setCargando(false))
+      .catch((err) => setError(mensajeError(err, 'No se pudieron cargar los indicadores.')))
+  }
+
+  async function cargarSucursales() {
+    try {
+      const data = await listarSucursales()
+      setSucursales(data)
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudieron cargar las sucursales.'))
+    }
+  }
+
+  async function cargarIndicadores() {
+    try {
+      const [facturas, reparaciones, productos] = await Promise.all([
+        listarFacturasAdmin({ idSucursal: sucursalSeleccionada || undefined }),
+        listarReparaciones({ idSucursal: sucursalSeleccionada || undefined }),
+        listarProductosAdmin({ idSucursal: sucursalSeleccionada || undefined }),
+      ])
+
+      const hoy = new Date()
+      hoy.setHours(0, 0, 0, 0)
+
+      const ventasHoy = facturas
+        .filter((f) => !f.anulada && !f.cancelada && new Date(f.fecha_creacion) >= hoy)
+        .reduce((sum, f) => sum + Number(f.total_cs || 0), 0)
+
+      const facturasPendientes = facturas.filter(
+        (f) => !f.anulada && !f.cancelada,
+      ).length
+
+      const reparacionesCurso = reparaciones.filter(
+        (r) => r.estado !== 'entregado' && r.estado !== 'cancelado',
+      ).length
+
+      const stockBajo = productos.filter((p) => p.stock <= 3 && p.estado).length
+
+      setIndicadores({ ventasHoy, facturasPendientes, reparacionesCurso, stockBajo })
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudieron cargar los indicadores.'))
+    }
+  }
+
+  async function cargarAlertas() {
+    try {
+      const [facturas, reparaciones, productos] = await Promise.all([
+        listarFacturasAdmin({ idSucursal: sucursalSeleccionada || undefined }),
+        listarReparaciones({ idSucursal: sucursalSeleccionada || undefined }),
+        listarProductosAdmin({ idSucursal: sucursalSeleccionada || undefined }),
+      ])
+
+      const alertas = []
+
+      // Facturas con saldo pendiente (simplificado: facturas no anuladas)
+      facturas
+        .filter((f) => !f.anulada && !f.cancelada)
+        .slice(0, 3)
+        .forEach((f) => {
+          alertas.push({
+            tipo: 'factura',
+            titulo: `Factura ${f.num_factura}`,
+            mensaje: `Pendiente de cobro - ${formatoMoneda(f.total_cs)}`,
+            ruta: `/admin/facturas`,
+          })
+        })
+
+      // Reparaciones no entregadas
+      reparaciones
+        .filter((r) => r.estado !== 'entregado' && r.estado !== 'cancelado')
+        .slice(0, 3)
+        .forEach((r) => {
+          alertas.push({
+            tipo: 'reparacion',
+            titulo: `Orden #${r.id_reparacion}`,
+            mensaje: `Estado: ${r.estado}`,
+            ruta: `/admin/reparaciones`,
+          })
+        })
+
+      // Productos con stock bajo
+      productos
+        .filter((p) => p.stock <= 3 && p.estado)
+        .slice(0, 3)
+        .forEach((p) => {
+          alertas.push({
+            tipo: 'stock',
+            titulo: p.nombre_prod,
+            mensaje: `Stock bajo: ${p.stock} unidad(es)`,
+            ruta: `/productos`,
+          })
+        })
+
+      setAlertas(alertas)
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudieron cargar las alertas.'))
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      recargar()
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [sucursalSeleccionada])
+
+  if (cargando) {
+    return (
+      <section className="inicio">
+        <div className="cargando">
+          <span className="spinner" aria-hidden="true" />
+          Cargando panel principal…
+        </div>
+      </section>
+    )
+  }
+
+  if (error) {
+    return (
+      <section className="inicio">
+        <div className="alerta alerta--error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="btn btn--secundario btn--sm" onClick={recargar}>
+            Reintentar
+          </button>
+        </div>
+      </section>
+    )
+  }
 
   return (
-    <div className="inicio">
+    <section className="inicio">
       <header>
-        <h1 className="modulo__titulo">Hola, {perfil.nombre}</h1>
+        <h1 className="modulo__titulo">Hola, {perfil?.nombre}</h1>
         <p className="modulo__descripcion">
-          Elige un módulo del menú o entra desde los accesos de abajo.
+          Panel de administración de Powertronic
         </p>
       </header>
 
-      <section aria-label="Resumen" className="stats">
-        <StatCard icono="🧾" titulo="Ventas de hoy" valor="C$ 11,350" detalle="2 facturas" />
-        <StatCard icono="⏳" titulo="Facturas pendientes" valor="1" detalle="Por cobrar" />
-        <StatCard icono="🛠️" titulo="Reparaciones en curso" valor="2" detalle="1 en diagnóstico" />
-        <StatCard icono="📦" titulo="Stock bajo" valor="3" detalle="Productos a reponer" />
-      </section>
-      <p className="modulo__nota">Resumen con datos de ejemplo.</p>
+      <div className="filtro-sucursal">
+        <label className="visualmente-oculto" htmlFor="filtro-sucursal">
+          Filtrar por sucursal
+        </label>
+        <select
+          id="filtro-sucursal"
+          className="input"
+          value={sucursalSeleccionada}
+          onChange={(e) => setSucursalSeleccionada(e.target.value)}
+        >
+          <option value="">Todas las sucursales</option>
+          {sucursales.map((s) => (
+            <option key={s.id_sucursal} value={s.id_sucursal}>
+              {s.nombre_sucursal}
+            </option>
+          ))}
+        </select>
+        <button type="button" className="btn btn--secundario btn--sm" onClick={recargar}>
+          Actualizar
+        </button>
+      </div>
 
-      {MENU_ADMIN.map((grupo) => (
-        <section key={grupo.grupo} className="accesos">
-          <h2 className="accesos__titulo">{grupo.grupo}</h2>
-          <div className="accesos__lista">
-            {grupo.items.map((item) => (
-              <Link key={item.id} to={`/admin/${item.id}`} className="acceso">
-                <span className="acceso__icono" aria-hidden="true">
-                  {item.icono}
-                </span>
-                <span>
-                  <strong className="acceso__nombre">{item.nombre}</strong>
-                  <span className="acceso__texto">{item.descripcion}</span>
-                </span>
-              </Link>
+      <section aria-label="Resumen" className="stats">
+        <StatCard
+          icono="🧾"
+          titulo="Ventas de hoy"
+          valor={formatoMoneda(indicadores.ventasHoy)}
+          detalle="Facturas emitidas"
+        />
+        <StatCard
+          icono="⏳"
+          titulo="Facturas pendientes"
+          valor={indicadores.facturasPendientes}
+          detalle="Por cobrar"
+        />
+        <StatCard
+          icono="🛠️"
+          titulo="Reparaciones en curso"
+          valor={indicadores.reparacionesCurso}
+          detalle="Sin entregar"
+        />
+        <StatCard
+          icono="📦"
+          titulo="Stock bajo"
+          valor={indicadores.stockBajo}
+          detalle="Productos a reponer"
+        />
+      </section>
+
+      {alertas.length > 0 && (
+        <section className="alertas">
+          <h2 className="alertas__titulo">Alertas</h2>
+          <div className="alertas__lista">
+            {alertas.map((alerta, i) => (
+              <div key={i} className="alerta alerta--aviso" role="alert">
+                <strong>{alerta.titulo}</strong>
+                <span>{alerta.mensaje}</span>
+                <Link to={alerta.ruta} className="btn btn--texto btn--sm">
+                  Ver
+                </Link>
+              </div>
             ))}
           </div>
         </section>
-      ))}
-    </div>
+      )}
+
+      <p className="modulo__nota">
+        Los datos se actualizan desde Supabase. Seleccione una sucursal para filtrar las estadísticas.
+      </p>
+
+      <section aria-label="Accesos rápidos" className="accesos">
+        {MENU_ADMIN.map((grupo) => {
+          if (grupo.grupo === 'Inicio') return null
+          return (
+            <section key={grupo.grupo} className="accesos__grupo">
+              <h2 className="accesos__titulo">{grupo.grupo}</h2>
+              <div className="accesos__lista">
+                {grupo.items.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={item.ruta}
+                    className="acceso"
+                  >
+                    <span className="acceso__icono" aria-hidden="true">
+                      {item.icono}
+                    </span>
+                    <span>
+                      <strong className="acceso__nombre">{item.nombre}</strong>
+                      <span className="acceso__texto">{item.descripcion}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )
+        })}
+      </section>
+    </section>
   )
 }
