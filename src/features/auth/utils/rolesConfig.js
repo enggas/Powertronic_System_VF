@@ -11,15 +11,22 @@ const MENU_VENTAS = [
   { to: '/vendedor/abonos', etiqueta: 'Abonos', icono: 'abono' },
 ]
 
+export const MENU_TECNICO = [
+  { to: '/tecnico', etiqueta: 'Inicio', icono: 'inicio', end: true },
+  { to: '/tecnico/ordenes', etiqueta: 'Órdenes de reparación', icono: 'orden' },
+  { to: '/tecnico/componentes', etiqueta: 'Componentes y repuestos', icono: 'repuesto' },
+]
+
 export const ROLES = {
   Administrador: { inicio: '/productos', titulo: 'Panel de administración', menu: [PRODUCTOS] },
   Vendedor: { inicio: '/vendedor', titulo: 'Panel de ventas', menu: MENU_VENTAS },
-  Tecnico: { inicio: '/productos', titulo: 'Panel técnico', menu: [PRODUCTOS] },
+  Tecnico: { inicio: '/tecnico', titulo: 'Panel técnico', menu: MENU_TECNICO },
   Miscelaneo: { inicio: '/vendedor', titulo: 'Panel de ventas y taller', menu: MENU_VENTAS },
 }
 
 export const TODOS_LOS_ROLES = Object.keys(ROLES)
 export const ROLES_VENTAS = ['Vendedor', 'Miscelaneo']
+export const ROLES_TECNICO = ['Tecnico', 'Miscelaneo']
 
 export const rolValido = (rol) => Object.prototype.hasOwnProperty.call(ROLES, rol)
 export const rutaPorRol = (rol) => (rolValido(rol) ? ROLES[rol].inicio : '/login')

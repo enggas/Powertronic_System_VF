@@ -410,3 +410,20 @@
     content: none;
   }
 }
+
+/* ================= Precio de componentes ================= */
+.precio-edicion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.precio-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.precio-edicion .input {
+  width: 110px;
+}
