@@ -1,34 +1,86 @@
-import { PUERTOS_MONITOR, TIPOS_COMPONENTE, TIPOS_PRODUCTO } from '../utils/constantes'
-import { componentesActivos, detectarTipo, primero, specsDeComponente, tipoDeComponente } from '../utils/mapeos'
+import { TIPOS_PIEZA, tipoDePieza } from '../../unidades/utils/componentes'
+import { PUERTOS_MONITOR } from '../utils/constantes'
+import { componentesActivos, detectarTipo } from '../utils/mapeos'
 import { formatoFecha, formatoMoneda } from '../utils/formato'
+import { etiquetaTipo } from '../utils/etiquetas'
+
+const ESTADOS = { disponible: 'Disponible', vendida: 'Vendida', reparacion: 'En reparación', baja: 'Baja' }
 
 function Dato({ etiqueta, valor }) {
-  const vacio = valor === null || valor === undefined || valor === ''
   return (
     <div>
       <dt>{etiqueta}</dt>
-      <dd>{vacio ? '—' : valor}</dd>
+      <dd>{valor === null || valor === undefined || valor === '' ? '—' : valor}</dd>
     </div>
   )
 }
 
-function resumenSpecs(componente, tipo) {
-  const def = TIPOS_COMPONENTE.find((t) => t.valor === tipo)
-  const specs = specsDeComponente(componente, tipo)
-  return (def?.campos ?? [])
-    .filter((f) => specs[f.campo] !== '')
-    .map((f) => `${specs[f.campo]}${f.sufijo ?? ''}`)
+function specs(pieza, tipo) {
+  const def = TIPOS_PIEZA[tipo]
+  const fila = pieza[def.tabla]?.[0]
+  if (!fila) return ''
+  return def.campos
+    .filter(([campo]) => fila[campo] !== null && fila[campo] !== '')
+    .map(([campo, etiqueta]) => `${etiqueta}: ${fila[campo]}`)
     .join(' · ')
+}
+
+function Monitor({ unidad }) {
+  // Puede llegar como objeto o como lista según las restricciones de la tabla
+  const puertos = [unidad.Puertos_Monitores].flat()[0]
+  const activos = PUERTOS_MONITOR.filter((p) => puertos?.[p.campo]).map((p) => p.etiqueta)
+
+  return (
+    <dl className="datos">
+      <Dato etiqueta="Pulgadas" valor={unidad.pulgadas} />
+      <Dato etiqueta="Consumo" valor={unidad.consumo} />
+      <Dato etiqueta="Puertos" valor={activos.join(', ')} />
+      <Dato etiqueta="Observaciones" valor={unidad.observaciones} />
+    </dl>
+  )
+}
+
+function Equipo({ unidad }) {
+  const piezas = componentesActivos(unidad)
+  if (!piezas.length) return <p className="campo__ayuda">Sin componentes registrados.</p>
+
+  return (
+    <ul className="lista-componentes">
+      {piezas.map((c) => {
+        const tipo = tipoDePieza(c)
+        return (
+          <li key={c.id_componente}>
+            <div>
+              <strong>{c.nombre_componente}</strong>
+              <small>
+                {[TIPOS_PIEZA[tipo].etiqueta, c.marcas?.nombre, specs(c, tipo), c.stock > 1 && `x${c.stock}`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </div>
+            <span className="lista-componentes__precio">{formatoMoneda(c.precio_venta)}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 export default function ProductoDetalle({ producto, esAdmin, onEditar }) {
   const tipo = detectarTipo(producto)
-  const etiquetaTipo = TIPOS_PRODUCTO.find((t) => t.valor === tipo)?.etiqueta
-  const monitor = primero(producto.monitores, 'id_monitor')
-  const puertos = primero(monitor?.Puertos_Monitores, 'id')
-  const pre = primero(producto.productos_prearmado, 'id_prod_pre')
-  const componentes = componentesActivos(pre)
-  const puertosActivos = PUERTOS_MONITOR.filter((p) => puertos?.[p.campo]).map((p) => p.etiqueta)
+  const esMonitor = tipo === 'monitor'
+  const campoId = esMonitor ? 'id_monitor' : 'id_prod_pre'
+  const unidades = [...((esMonitor ? producto.monitores : producto.productos_prearmado) ?? [])].sort(
+    (a, b) => a[campoId] - b[campoId],
+  )
+
+  const precioUnidad = (u) => {
+    if (u.precio_manual !== null) return u.precio_manual
+    const mejoras = componentesActivos(u)
+      .filter((c) => c.es_mejora)
+      .reduce((total, c) => total + Number(c.precio_venta) * c.stock, 0)
+    return Number(producto.precio_venta) + mejoras
+  }
 
   return (
     <div>
@@ -37,7 +89,7 @@ export default function ProductoDetalle({ producto, esAdmin, onEditar }) {
         <div className="detalle-titulo">
           <h3>{producto.nombre_prod}</h3>
           <div className="detalle-badges">
-            <span className="badge badge--azul">{etiquetaTipo}</span>
+            <span className="badge badge--azul">{etiquetaTipo(producto)}</span>
             <span className={`badge ${producto.estado ? 'badge--exito' : 'badge--error'}`}>
               {producto.estado ? 'Activo' : 'Inactivo'}
             </span>
@@ -65,47 +117,18 @@ export default function ProductoDetalle({ producto, esAdmin, onEditar }) {
         </section>
       )}
 
-      {tipo === 'monitor' && monitor && (
+      {tipo !== 'general' && (
         <section className="detalle-seccion">
-          <h3>Datos del monitor</h3>
-          <dl className="datos">
-            <Dato etiqueta="Pulgadas" valor={monitor.pulgadas ? `${monitor.pulgadas}"` : ''} />
-            <Dato etiqueta="Consumo" valor={monitor.consumo} />
-            <Dato etiqueta="Puertos y accesorios" valor={puertosActivos.join(', ')} />
-            <Dato etiqueta="Observaciones" valor={monitor.observaciones} />
-          </dl>
-        </section>
-      )}
-
-      {tipo === 'prearmado' && (
-        <section className="detalle-seccion">
-          <h3>Componentes ({componentes.length})</h3>
-          {pre?.codigo_serial && <p className="campo__ayuda">Serial del equipo: {pre.codigo_serial}</p>}
-          {componentes.length === 0 ? (
-            <p className="campo__ayuda">Este equipo no tiene componentes registrados.</p>
-          ) : (
-            <ul className="lista-componentes">
-              {componentes.map((c) => {
-                const tipoComp = tipoDeComponente(c)
-                const etiquetaComp = TIPOS_COMPONENTE.find((t) => t.valor === tipoComp)?.etiqueta
-                const specs = resumenSpecs(c, tipoComp)
-                return (
-                  <li key={c.id_componente}>
-                    <div>
-                      <strong>{c.nombre_componente}</strong>
-                      <small>
-                        {etiquetaComp}
-                        {c.marcas?.nombre ? ` · ${c.marcas.nombre}` : ''}
-                        {specs ? ` · ${specs}` : ''}
-                        {c.stock > 1 ? ` · x${c.stock}` : ''}
-                      </small>
-                    </div>
-                    <span className="lista-componentes__precio">{formatoMoneda(c.precio_venta)}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+          <h3>Unidades ({unidades.length})</h3>
+          {unidades.map((u, i) => (
+            <details key={u[campoId]} className="detalle-seccion">
+              <summary>
+                <strong>#{i + 1}</strong> · {u.codigo_serial || 'Sin serial'} · {ESTADOS[u.estado]} ·{' '}
+                {formatoMoneda(precioUnidad(u))}
+              </summary>
+              {esMonitor ? <Monitor unidad={u} /> : <Equipo unidad={u} />}
+            </details>
+          ))}
         </section>
       )}
 

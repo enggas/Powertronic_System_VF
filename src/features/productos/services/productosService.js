@@ -10,13 +10,21 @@ const SELECT_LISTA = `
   monitores(id_monitor)
 `
 
+// producto -> muchas unidades (monitores o equipos) -> puertos o componentes
 const SELECT_DETALLE = `
   *,
   marcas(nombre),
   categoria_producto(nombre, tipo_registro),
   color(nombre),
   sucursal(nombre_sucursal),
-  monitores(id_monitor)
+  monitores(*, Puertos_Monitores(*)),
+  productos_prearmado(
+    *,
+    componentes(
+      *, marcas(nombre),
+      cpu(*), memoria_ram(*), discos_duros(*), gpu(*), motherboard(*), bateria(*), cargador(*)
+    )
+  )
 `
 
 export async function listarProductos() {
