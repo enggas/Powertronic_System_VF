@@ -217,7 +217,7 @@ export default function TecnicoOrdenesPage() {
       {/* Modal nueva orden */}
       <div
         className={
-          'modal-fondo ' + (abiertaNueva ? 'modal-fondo--abierto' : '')
+          'tecnico-modal-fondo ' + (abiertaNueva ? 'tecnico-modal-fondo--abierto' : '')
         }
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) cerrarNueva()

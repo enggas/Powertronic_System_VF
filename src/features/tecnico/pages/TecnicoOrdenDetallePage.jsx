@@ -346,7 +346,7 @@ export default function TecnicoOrdenDetallePage() {
       {/* Modal agregar repuesto */}
       <div
         className={
-          'modal-fondo ' + (abiertaRepuesto ? 'modal-fondo--abierto' : '')
+          'tecnico-modal-fondo ' + (abiertaRepuesto ? 'tecnico-modal-fondo--abierto' : '')
         }
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) cerrarRepuesto()
