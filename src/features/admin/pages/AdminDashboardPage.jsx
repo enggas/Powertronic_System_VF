@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useToast } from '../hooks/useToast'
+import { useSesion } from '../../auth/hooks/useSession'
 import {
   listarFacturasAdmin,
   listarReparaciones,
@@ -14,7 +15,7 @@ import { MENU_ADMIN } from '../utils/menuAdmin'
 import '../admin.css'
 
 export default function AdminDashboardPage() {
-  const { perfil } = useOutletContext()
+  const { perfil } = useSesion()
   const toast = useToast()
   const [sucursales, setSucursales] = useState([])
   const [sucursalSeleccionada, setSucursalSeleccionada] = useState('')
@@ -30,28 +31,16 @@ export default function AdminDashboardPage() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
-  const recargar = () => {
-    setError('')
-    setCargando(true)
-    Promise.all([
-      cargarSucursales(),
-      cargarIndicadores(),
-      cargarAlertas(),
-    ])
-      .finally(() => setCargando(false))
-      .catch((err) => setError(mensajeError(err, 'No se pudieron cargar los indicadores.')))
-  }
-
-  async function cargarSucursales() {
+  const cargarSucursales = useCallback(async () => {
     try {
       const data = await listarSucursales()
       setSucursales(data)
     } catch (err) {
       toast.error(mensajeError(err, 'No se pudieron cargar las sucursales.'))
     }
-  }
+  }, [toast])
 
-  async function cargarIndicadores() {
+  const cargarIndicadores = useCallback(async () => {
     try {
       const [facturas, reparaciones, productos] = await Promise.all([
         listarFacturasAdmin({ idSucursal: sucursalSeleccionada || undefined }),
@@ -80,9 +69,9 @@ export default function AdminDashboardPage() {
     } catch (err) {
       toast.error(mensajeError(err, 'No se pudieron cargar los indicadores.'))
     }
-  }
+  }, [sucursalSeleccionada, toast])
 
-  async function cargarAlertas() {
+  const cargarAlertas = useCallback(async () => {
     try {
       const [facturas, reparaciones, productos] = await Promise.all([
         listarFacturasAdmin({ idSucursal: sucursalSeleccionada || undefined }),
@@ -135,14 +124,26 @@ export default function AdminDashboardPage() {
     } catch (err) {
       toast.error(mensajeError(err, 'No se pudieron cargar las alertas.'))
     }
-  }
+  }, [sucursalSeleccionada, toast])
+
+  const recargar = useCallback(() => {
+    setError('')
+    setCargando(true)
+    Promise.all([
+      cargarSucursales(),
+      cargarIndicadores(),
+      cargarAlertas(),
+    ])
+      .finally(() => setCargando(false))
+      .catch((err) => setError(mensajeError(err, 'No se pudieron cargar los indicadores.')))
+  }, [cargarSucursales, cargarIndicadores, cargarAlertas])
 
   useEffect(() => {
     const timer = setTimeout(() => {
       recargar()
     }, 0)
     return () => clearTimeout(timer)
-  }, [sucursalSeleccionada])
+  }, [sucursalSeleccionada, recargar])
 
   if (cargando) {
     return (

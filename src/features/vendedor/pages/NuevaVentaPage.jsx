@@ -35,6 +35,7 @@ export default function NuevaVentaPage() {
   const [cliente, setCliente] = useState('')
   const [tipoPago, setTipoPago] = useState('')
   const [tasa, setTasa] = useState('36.80')
+  const [pagoInicial, setPagoInicial] = useState('0')
   const [busqueda, setBusqueda] = useState('')
   const [carrito, setCarrito] = useState([])
 
@@ -114,6 +115,10 @@ export default function NuevaVentaPage() {
 
   const quitar = (clave) => setCarrito((actual) => actual.filter((i) => i.clave !== clave))
 
+  const pagoInicialNumero = Number(pagoInicial || 0)
+  const pagoInicialValido =
+    Number.isFinite(pagoInicialNumero) && pagoInicialNumero >= 0 && pagoInicialNumero <= totales.total
+
   const motivoBloqueo = !cliente
     ? 'Seleccione un cliente.'
     : !tipoPago
@@ -122,7 +127,9 @@ export default function NuevaVentaPage() {
         ? 'Ingrese una tasa de cambio mayor a 0.'
         : carrito.length === 0
           ? 'Agregue al menos un artículo.'
-          : ''
+          : !pagoInicialValido
+            ? 'El pago inicial debe ser mayor o igual a 0 y no exceder el total.'
+            : ''
 
   const generarVenta = async () => {
     if (motivoBloqueo) {
@@ -136,13 +143,16 @@ export default function NuevaVentaPage() {
         id_cliente: Number(cliente),
         id_tipo_pago: Number(tipoPago),
         tasa_cambio: tasaNumero,
+        pago_inicial: pagoInicialNumero,
         items: carrito,
       })
+
       setUltima(factura)
       toast.exito(`Factura ${factura.num_factura} registrada.`)
       setCarrito([])
       setCliente('')
       setTipoPago('')
+      setPagoInicial('0')
       setBusqueda('')
       setVersion((v) => v + 1) // refresca stock y unidades disponibles
     } catch (err) {
@@ -253,6 +263,33 @@ export default function NuevaVentaPage() {
                   onChange={(e) => setTasa(e.target.value)}
                 />
                 {!tasaValida && <p className="campo__error">Debe ser mayor a 0.</p>}
+              </div>
+
+              <div className="campo">
+                <label htmlFor="venta-pago-inicial" className="campo__etiqueta">
+                  Pago inicial (C$)
+                </label>
+                <input
+                  id="venta-pago-inicial"
+                  type="number"
+                  inputMode="decimal"
+                  className={
+                    pagoInicialValido ? 'input' : 'input input--error'
+                  }
+                  min="0"
+                  step="0.01"
+                  value={pagoInicial}
+                  onChange={(e) => setPagoInicial(e.target.value)}
+                  placeholder="0.00"
+                />
+                {!pagoInicialValido && pagoInicial.trim() !== '' && (
+                  <p className="campo__error">
+                    No puede exceder el total ({formatoMoneda(totales.total)}).
+                  </p>
+                )}
+                <small className="campo__ayuda">
+                  Saldo pendiente: {formatoMoneda(totales.total - pagoInicialNumero)}
+                </small>
               </div>
             </div>
           </fieldset>
@@ -397,6 +434,14 @@ export default function NuevaVentaPage() {
             <div className="venta-totales__total">
               <dt>Total</dt>
               <dd>{formatoMoneda(totales.total)}</dd>
+            </div>
+            <div>
+              <dt>Pago inicial</dt>
+              <dd>{formatoMoneda(pagoInicialNumero)}</dd>
+            </div>
+            <div>
+              <dt>Saldo pendiente</dt>
+              <dd>{formatoMoneda(totales.total - pagoInicialNumero)}</dd>
             </div>
             <div>
               <dt>Total en US$</dt>

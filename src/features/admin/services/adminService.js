@@ -73,12 +73,12 @@ export async function guardarUsuario(datos, id) {
   }
 
   const consulta = id
-    ? supabase.from('perfiles').update(payload).eq('id_perfil', id)
-    : supabase.from('perfiles').insert(payload)
+    ? supabase.from('perfiles').update(payload).eq('id_perfil', id).select()
+    : supabase.from('perfiles').insert(payload).select()
 
-  const { data, error } = await consulta.select().single()
+  const { data, error } = await consulta
   if (error) throw error
-  return data
+  return data?.[0] ?? null
 }
 
 export async function cambiarEstadoUsuario(id, estado) {
@@ -128,12 +128,12 @@ export async function guardarSucursal(datos, id) {
   }
 
   const consulta = id
-    ? supabase.from('sucursal').update(payload).eq('id_sucursal', id)
-    : supabase.from('sucursal').insert(payload)
+    ? supabase.from('sucursal').update(payload).eq('id_sucursal', id).select()
+    : supabase.from('sucursal').insert(payload).select()
 
-  const { data, error } = await consulta.select().single()
+  const { data, error } = await consulta
   if (error) throw error
-  return data
+  return data?.[0] ?? null
 }
 
 export async function cambiarEstadoSucursal(id, estado) {

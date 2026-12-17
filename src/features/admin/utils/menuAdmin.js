@@ -82,7 +82,7 @@ export const MENU_ADMIN = [
         nombre: 'Tipos de pago',
         icono: '💰',
         descripcion: 'Formas de pago aceptadas.',
-        ruta: '/admin/catalogo/tipos-pago',
+        ruta: '/admin/catalogo/tiposPago',
       },
     ],
   },

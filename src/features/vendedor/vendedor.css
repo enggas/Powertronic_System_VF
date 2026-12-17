@@ -167,3 +167,11 @@
     padding: 16px;
   }
 }
+
+/* ---------- Acciones de fila en tabla de abonos ---------- */
+.acciones-fila {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  align-items: center;
+}

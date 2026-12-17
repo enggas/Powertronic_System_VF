@@ -30,19 +30,6 @@ export async function calcularSaldoFactura(idFactura) {
 
   if (error) throw error
 
-  if (factura.cancelada || factura.anulada) {
-    return {
-      id_factura: factura.id_factura,
-      num_factura: factura.num_factura,
-      total: 0,
-      abonados: 0,
-      saldo: 0,
-      cancelada: factura.cancelada,
-      anulada: factura.anulada,
-      puedeAbonar: false,
-    }
-  }
-
   const { data: abonos, error: errorAbonos } = await supabase
     .from('pagos_factura')
     .select('abono_total')
@@ -63,9 +50,9 @@ export async function calcularSaldoFactura(idFactura) {
     total,
     abonados,
     saldo,
-    cancelada: false,
-    anulada: false,
-    puedeAbonar: saldo > 0,
+    cancelada: factura.cancelada,
+    anulada: factura.anulada,
+    puedeAbonar: !factura.anulada && saldo > 0,
   }
 }
 
@@ -122,4 +109,57 @@ export async function obtenerHistorialAbonos(idFactura) {
     factura: saldo,
     abonos: abonos ?? [],
   }
+}
+
+/**
+ * Actualiza el monto de un abono existente.
+ * Valida que el nuevo monto sea mayor a 0 y que no exceda el saldo disponible
+ * (total de la factura menos los demás abonos, más el monto original de este abono).
+ */
+export async function actualizarAbono(idPago, nuevoMonto) {
+  const montoNumerico = Number(nuevoMonto)
+
+  if (!montoNumerico || montoNumerico <= 0) {
+    throw new Error('El monto del abono debe ser mayor a 0.')
+  }
+
+  // Obtener el abono actual
+  const { data: abonoActual, error: errorAbono } = await supabase
+    .from('pagos_factura')
+    .select('id_pago, id_factura, abono_total')
+    .eq('id_pago', idPago)
+    .single()
+
+  if (errorAbono) throw errorAbono
+
+  const idFactura = abonoActual.id_factura
+  const montoOriginal = formatoMoneda(abonoActual.abono_total)
+
+  // Calcular el saldo actual de la factura
+  const saldo = await calcularSaldoFactura(idFactura)
+
+  if (saldo.cancelada || saldo.anulada) {
+    throw new Error('No se puede editar un abono de una factura anulada o cancelada.')
+  }
+
+  // Saldo disponible para este abono = saldo pendiente actual + monto original
+  // (al quitar este abono se libera su monto)
+  const saldoDisponible = saldo.saldo + montoOriginal
+
+  if (montoNumerico > saldoDisponible) {
+    throw new Error(
+      `El monto del abono (${formatoMoneda(montoNumerico)}) excede el saldo disponible (${formatoMoneda(saldoDisponible)}).`
+    )
+  }
+
+  const { data, error } = await supabase
+    .from('pagos_factura')
+    .update({ abono_total: montoNumerico })
+    .eq('id_pago', idPago)
+    .select()
+    .single()
+
+  if (error) throw error
+
+  return data
 }

@@ -4,9 +4,9 @@ import { formatoMoneda } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
 import {
   listarFacturas,
-  crearAbonoFactura,
   calcularSaldoFactura,
 } from '../services/ventasService'
+import { crearAbono } from '../services/abonosService'
 import '../vendedor.css'
 
 export default function FacturasPage() {
@@ -64,7 +64,7 @@ export default function FacturasPage() {
 
     setCargando(true)
     try {
-      await crearAbonoFactura(facturaSeleccionada.id, monto)
+      await crearAbono(facturaSeleccionada.id, monto)
       toast.exito('Abono registrado correctamente.')
       recargar()
       cerrarAbono()

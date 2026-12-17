@@ -10,11 +10,14 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+supabase
+tests
 *.local
 .env
 contexto.txt
 RF.docx
 Bd.md
+playwright.config.js
 
 # Editor directories and files
 .vscode/*

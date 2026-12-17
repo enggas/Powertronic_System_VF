@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react'
 import { useToast } from '../../admin/hooks/useToast'
 import { formatoMoneda } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
-import { listarFacturas, calcularSaldoFactura } from '../services/ventasService'
-import { crearAbono, listarAbonosFactura } from '../services/abonosService'
+import { listarFacturas } from '../services/ventasService'
+import {
+  crearAbono,
+  listarAbonosFactura,
+  actualizarAbono,
+} from '../services/abonosService'
 import '../vendedor.css'
 
 export default function AbonosPage() {
@@ -12,10 +16,19 @@ export default function AbonosPage() {
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [cargando, setCargando] = useState(false)
+
+  // Modal de registro de abono
+  const [modal, setModal] = useState(null) // null | 'registro' | 'historial' | 'edicion'
   const [facturaSeleccionada, setFacturaSeleccionada] = useState(null)
   const [abonoMonto, setAbonoMonto] = useState('')
+
+  // Historial de abonos
   const [abonosHistorial, setAbonosHistorial] = useState([])
   const [historialCargando, setHistorialCargando] = useState(false)
+
+  // Edición de abono
+  const [abonoEditando, setAbonoEditando] = useState(null)
+  const [editandoMonto, setEditandoMonto] = useState('')
 
   const recargar = () => {
     setError('')
@@ -32,29 +45,20 @@ export default function AbonosPage() {
     }
   }, [version])
 
-  const abrirAbono = async (idFactura) => {
-    setCargando(true)
-    setError('')
-    try {
-      const saldo = await calcularSaldoFactura(idFactura)
-      if (!saldo.puedeAbonar) {
-        setError('Esta factura no tiene saldo pendiente o está anulada.')
-        setFacturaSeleccionada(null)
-        return
-      }
-      setFacturaSeleccionada(saldo)
-      setAbonoMonto('')
-    } catch (err) {
-      setError(mensajeError(err, 'No se pudo obtener el saldo de la factura.'))
-    } finally {
-      setCargando(false)
-    }
-  }
-
-  const cerrarAbono = () => {
+  const cerrarTodo = () => {
+    setModal(null)
     setFacturaSeleccionada(null)
     setAbonoMonto('')
+    setAbonoEditando(null)
+    setEditandoMonto('')
     setError('')
+  }
+
+  const abrirRegistro = (idFactura, total, saldo) => {
+    setError('')
+    setFacturaSeleccionada({ id_factura: idFactura, num_factura: '', total, saldo })
+    setAbonoMonto('')
+    setModal('registro')
   }
 
   const registrarAbono = async () => {
@@ -71,7 +75,7 @@ export default function AbonosPage() {
       await crearAbono(facturaSeleccionada.id_factura, monto)
       toast.exito('Abono registrado correctamente.')
       recargar()
-      cerrarAbono()
+      cerrarTodo()
       if (facturaSeleccionada.id_factura) {
         cargarHistorial(facturaSeleccionada.id_factura)
       }
@@ -91,6 +95,43 @@ export default function AbonosPage() {
       setError(mensajeError(err, 'No se pudo cargar el historial de abonos.'))
     } finally {
       setHistorialCargando(false)
+    }
+  }
+
+  const abrirHistorial = (idFactura, numFactura) => {
+    setFacturaSeleccionada({ id_factura: idFactura, num_factura: numFactura, total: 0, saldo: 0 })
+    setModal('historial')
+    cargarHistorial(idFactura)
+  }
+
+  const abrirEdicion = (abono) => {
+    setAbonoEditando(abono)
+    setEditandoMonto(String(abono.abono_total))
+    setModal('edicion')
+  }
+
+  const guardarEdicion = async () => {
+    if (!abonoEditando) return
+    const monto = Number(editandoMonto)
+    if (!monto || monto <= 0) {
+      setError('Ingrese un monto válido.')
+      return
+    }
+
+    setCargando(true)
+    setError('')
+    try {
+      await actualizarAbono(abonoEditando.id_pago, monto)
+      toast.exito('Abono actualizado correctamente.')
+      cerrarTodo()
+      recargar()
+      if (abonoEditando.id_factura) {
+        cargarHistorial(abonoEditando.id_factura)
+      }
+    } catch (err) {
+      setError(mensajeError(err, 'No se pudo actualizar el abono.'))
+    } finally {
+      setCargando(false)
     }
   }
 
@@ -121,7 +162,7 @@ export default function AbonosPage() {
       <div className="pagina-cabecera">
         <div>
           <h1>Abonos a Facturas</h1>
-          <p>Registre abonos a facturas con saldo pendiente.</p>
+          <p>Registre y edite abonos a facturas con saldo pendiente.</p>
         </div>
       </div>
 
@@ -171,17 +212,26 @@ export default function AbonosPage() {
                       <span className={`badge ${f.estado.clase}`}>{f.estado.texto}</span>
                     </td>
                     <td>
-                      {f.saldo > 0 && !f.cancelada && !f.anulada ? (
+                      <div className="acciones-fila">
+                        {f.saldo > 0 && !f.cancelada && !f.anulada ? (
+                          <button
+                            type="button"
+                            className="btn btn--primario btn--sm"
+                            onClick={() => abrirRegistro(f.id_factura, f.total, f.saldo)}
+                          >
+                            Agregar Abono
+                          </button>
+                        ) : (
+                          <span className="texto-gris">Sin saldo pendiente</span>
+                        )}
                         <button
                           type="button"
-                          className="btn btn--primario btn--sm"
-                          onClick={() => abrirAbono(f.id_factura)}
+                          className="btn btn--texto btn--sm"
+                          onClick={() => abrirHistorial(f.id_factura, f.num_factura)}
                         >
-                          Abonar
+                          Historial
                         </button>
-                      ) : (
-                        <span className="texto-gris">Sin saldo</span>
-                      )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -192,8 +242,8 @@ export default function AbonosPage() {
       )}
 
       {/* Modal de registro de abono */}
-      {facturaSeleccionada && (
-        <div className="modal-fondo" onClick={cerrarAbono}>
+      {modal === 'registro' && facturaSeleccionada && (
+        <div className="modal-fondo" onClick={cerrarTodo}>
           <div
             className="modal modal--md"
             role="dialog"
@@ -202,7 +252,7 @@ export default function AbonosPage() {
           >
             <header className="modal__cabecera">
               <h2>Registrar Abono</h2>
-              <button type="button" className="btn-icono" onClick={cerrarAbono} aria-label="Cerrar">
+              <button type="button" className="btn-icono" onClick={cerrarTodo} aria-label="Cerrar">
                 ×
               </button>
             </header>
@@ -210,12 +260,19 @@ export default function AbonosPage() {
               <div className="abono-datos">
                 <p><strong>Factura:</strong> {facturaSeleccionada.num_factura}</p>
                 <p><strong>Total:</strong> {formatoMoneda(facturaSeleccionada.total)}</p>
-                <p><strong>Ya abonado:</strong> {formatoMoneda(facturaSeleccionada.total - facturaSeleccionada.saldo)}</p>
+                <p>
+                  <strong>Ya abonado:</strong>{' '}
+                  {formatoMoneda(facturaSeleccionada.total - facturaSeleccionada.saldo)}
+                </p>
                 <p><strong>Saldo pendiente:</strong> {formatoMoneda(facturaSeleccionada.saldo)}</p>
               </div>
               <div className="campo">
-                <label className="campo__etiqueta">Monto del abono (C$)</label>
+                <label htmlFor="abono-monto-input" className="campo__etiqueta">
+                  Monto del abono (C$)
+                </label>
                 <input
+                  id="abono-monto-input"
+                  name="abono-monto"
                   type="number"
                   className="input"
                   min="0"
@@ -238,7 +295,7 @@ export default function AbonosPage() {
               )}
             </div>
             <div className="modal__acciones">
-              <button type="button" className="btn btn--secundario" onClick={cerrarAbono}>
+              <button type="button" className="btn btn--secundario" onClick={cerrarTodo}>
                 Cancelar
               </button>
               <button
@@ -254,19 +311,23 @@ export default function AbonosPage() {
         </div>
       )}
 
-      {/* Historial de abonos de la factura seleccionada */}
-      {facturaSeleccionada && facturaSeleccionada.puedeAbonar === false && (
-        <div className="modal-fondo" onClick={cerrarAbono}>
-          <div className="modal modal--md" onClick={(e) => e.stopPropagation()}>
+      {/* Modal de historial y edición de abonos */}
+      {modal === 'historial' && facturaSeleccionada && (
+        <div className="modal-fondo" onClick={cerrarTodo}>
+          <div
+            className="modal modal--md"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
             <header className="modal__cabecera">
               <h2>Historial de Abonos</h2>
-              <button type="button" className="btn-icono" onClick={cerrarAbono} aria-label="Cerrar">
+              <button type="button" className="btn-icono" onClick={cerrarTodo} aria-label="Cerrar">
                 ×
               </button>
             </header>
             <div className="modal__cuerpo">
               <p><strong>Factura:</strong> {facturaSeleccionada.num_factura}</p>
-              <p><strong>Estado:</strong> Sin saldo pendiente para abonar.</p>
               {historialCargando ? (
                 <div className="cargando">
                   <span className="spinner" aria-hidden="true" />
@@ -278,7 +339,8 @@ export default function AbonosPage() {
                     <thead>
                       <tr>
                         <th scope="col">Fecha</th>
-                        <th scope="col" className="monto">Abono C$</th>
+                        <th scope="col" className="num">Abono C$</th>
+                        <th scope="col">Acción</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -286,12 +348,21 @@ export default function AbonosPage() {
                         abonosHistorial.map((a) => (
                           <tr key={a.id_pago}>
                             <td>{new Date(a.fecha_creacion).toLocaleDateString('es-NI')}</td>
-                            <td className="monto num">{formatoMoneda(a.abono_total)}</td>
+                            <td className="num">{formatoMoneda(a.abono_total)}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn btn--texto btn--sm"
+                                onClick={() => abrirEdicion(a)}
+                              >
+                                Editar
+                              </button>
+                            </td>
                           </tr>
                         ))
                       ) : (
                         <tr>
-                          <td colSpan="2">No hay abonos registrados.</td>
+                          <td colSpan="3">No hay abonos registrados.</td>
                         </tr>
                       )}
                     </tbody>
@@ -300,8 +371,68 @@ export default function AbonosPage() {
               )}
             </div>
             <div className="modal__acciones">
-              <button type="button" className="btn btn--primario" onClick={cerrarAbono}>
+              <button type="button" className="btn btn--primario" onClick={cerrarTodo}>
                 Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de edición de abono */}
+      {modal === 'edicion' && abonoEditando && (
+        <div className="modal-fondo" onClick={cerrarTodo}>
+          <div
+            className="modal modal--md"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header className="modal__cabecera">
+              <h2>Editar Abono</h2>
+              <button type="button" className="btn-icono" onClick={cerrarTodo} aria-label="Cerrar">
+                ×
+              </button>
+            </header>
+            <div className="modal__cuerpo">
+              <p><strong>Factura:</strong> {abonoEditando.id_factura}</p>
+              <p><strong>Monto actual:</strong> {formatoMoneda(abonoEditando.abono_total)}</p>
+              <div className="campo">
+                <label htmlFor="editar-abono-monto-input" className="campo__etiqueta">
+                  Nuevo monto (C$)
+                </label>
+                <input
+                  id="editar-abono-monto-input"
+                  name="editar-abono-monto"
+                  type="number"
+                  className="input"
+                  min="0"
+                  step="0.01"
+                  value={editandoMonto}
+                  onChange={(e) => {
+                    setEditandoMonto(e.target.value)
+                    setError('')
+                  }}
+                  placeholder="0.00"
+                />
+              </div>
+              {error && (
+                <div className="alerta alerta--error" role="alert">
+                  <span>{error}</span>
+                </div>
+              )}
+            </div>
+            <div className="modal__acciones">
+              <button type="button" className="btn btn--secundario" onClick={cerrarTodo}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn--primario"
+                onClick={guardarEdicion}
+                disabled={cargando}
+              >
+                {cargando ? 'Procesando...' : 'Guardar cambios'}
               </button>
             </div>
           </div>

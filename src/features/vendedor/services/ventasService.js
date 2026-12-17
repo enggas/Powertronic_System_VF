@@ -161,12 +161,13 @@ export async function obtenerFactura(id) {
 // Todo ocurre en una sola transacción dentro de la función SQL crear_venta.
 // items: [{ tipo, id, cantidad }]. Los precios, IVA y stock los calcula el servidor.
 
-export async function crearVenta({ id_cliente, id_tipo_pago, tasa_cambio, items }) {
+export async function crearVenta({ id_cliente, id_tipo_pago, tasa_cambio, pago_inicial, items }) {
   const { data, error } = await supabase.rpc('crear_venta', {
     p: {
       id_cliente,
       id_tipo_pago,
       tasa_cambio,
+      pago_inicial,
       items: items.map((i) => ({ tipo: i.tipo, id: i.id, cantidad: i.cantidad })),
     },
   })
