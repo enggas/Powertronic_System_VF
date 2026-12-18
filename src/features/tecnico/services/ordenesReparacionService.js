@@ -1,20 +1,26 @@
 import { supabase } from '../../../config/supabaseClient'
 
 /* --------------------------------------------------------------------------
-   Esquema real (ver Bd.md):
-     reparaciones        : id_reparacion (int4 PK), id_factura, costo_cs, costo_d,
-                           fecha_orden, fecha_entrega
+   Esquema real (ver Powertronic-Contexto-BD.md y script SQL adjunto):
+     reparaciones        : id_reparacion (int4 PK), id_factura, id_cliente,
+                           id_tecnico, costo_cs, costo_d, fecha_orden,
+                           fecha_entrega, datos_equipo, problema_reportado,
+                           accesorios, foto_equipo_url
      estado_reparacion   : id_estado_reparacion (int4 PK), id_reparacion,
                            diagnostico (bool), en_proceso (bool),
                            finalizado (bool), entregado (bool)
      det_reparaciones    : id_det_reparacion (int4 PK), id_reparacion,
                            datos_producto, det_reparacion, id_repuesto,
+                           cantidad (int, default 1),
                            costo_repuesto_cs, costo_repuesto_d
      componentes         : id_componente (int4 PK), nombre_componente,
                            codigo_serial, precio_venta, stock
+     diagnostico_reparacion: id_diagnostico (int4 PK), id_reparacion,
+                           observaciones, hallazgos, tiempo_estimado,
+                           fecha_diagnostico
+     cliente             : cliente_id (int4 PK), nombres, apellidos, empresa
 
-   No hay columna estado (texto), equipo, problema_reportado, diagnostico,
-   id_cliente, id_tecnico ni numero_orden en reparaciones.
+   No hay columna estado (texto) en reparaciones.
    El estado se deriva de estado_reparacion (booleans).
    No se usan joins anidados de Supabase para evitar el error:
    "Could not find a relationship between ... in the schema cache".
@@ -49,7 +55,7 @@ function estadoDeBooleans(e) {
 
 // ==================== ORDENES DE REPARACION ====================
 
-export async function listarOrdenes({ estado, busqueda } = {}) {
+export async function listarOrdenes({ estado, busqueda, idTecnico, soloDisponibles } = {}) {
   const { data: reparaciones, error } = await supabase
     .from('reparaciones')
     .select('*')
@@ -59,7 +65,6 @@ export async function listarOrdenes({ estado, busqueda } = {}) {
 
   const { data: estados } = await supabase.from('estado_reparacion').select('*')
 
-  // Combinar reparacion + su estado
   const mapaEstado = {}
   for (const e of estados ?? []) {
     mapaEstado[e.id_reparacion] = estadoDeBooleans(e)
@@ -69,6 +74,18 @@ export async function listarOrdenes({ estado, busqueda } = {}) {
     ...r,
     estado: mapaEstado[r.id_reparacion] ?? 'pendiente',
   }))
+
+  // Filtro: solo ordenes sin tecnico asignado (disponibles)
+  if (soloDisponibles) {
+    resultado = resultado.filter((r) => !r.id_tecnico)
+  }
+
+  // Filtro: ordenes de un tecnico especifico (incluye sin asignar si no se especifica)
+  if (idTecnico) {
+    resultado = resultado.filter(
+      (r) => !r.id_tecnico || Number(r.id_tecnico) === Number(idTecnico)
+    )
+  }
 
   if (estado) {
     resultado = resultado.filter((r) => r.estado === estado)
@@ -109,10 +126,18 @@ export async function obtenerOrden(id) {
     .select('*')
     .eq('id_reparacion', id)
 
+  const { data: diagnostico } = await supabase
+    .from('diagnostico_reparacion')
+    .select('*')
+    .eq('id_reparacion', id)
+    .order('fecha_diagnostico', { ascending: false })
+    .limit(1)
+
   return {
     ...reparacion,
     estado,
     detalle_reparacion: detalles ?? [],
+    diagnostico: diagnostico && diagnostico.length ? diagnostico[0] : null,
   }
 }
 
@@ -122,6 +147,8 @@ export async function crearOrden() {
     .insert([
       {
         id_factura: null,
+        id_tecnico: null,
+        id_cliente: null,
         costo_cs: 0,
         costo_d: 0,
         fecha_orden: new Date().toISOString(),
@@ -146,8 +173,19 @@ export async function crearOrden() {
   return data
 }
 
+export async function asignarTecnico(idReparacion, idTecnico) {
+  const { data, error } = await supabase
+    .from('reparaciones')
+    .update({ id_tecnico: idTecnico })
+    .eq('id_reparacion', idReparacion)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
 export async function actualizarEstado(id, nuevoEstado) {
-  // Resetear todos los booleans y poner el nuevo en true
   const valores = {
     diagnostico: nuevoEstado === 'diagnostico',
     en_proceso: nuevoEstado === 'en_proceso',
@@ -186,6 +224,81 @@ export async function cancelarOrden(id) {
   return actualizarEstado(id, 'cancelado')
 }
 
+export async function reactivarOrden(id) {
+  return actualizarEstado(id, 'pendiente')
+}
+
+// ==================== DATOS DEL EQUIPO / RECEPCION ====================
+
+export async function guardarDatosEquipo(idReparacion, datos) {
+  const { data, error } = await supabase
+    .from('reparaciones')
+    .update({
+      id_cliente: datos.idCliente || null,
+      datos_equipo: datos.datosEquipo || null,
+      problema_reportado: datos.problemaReportado || null,
+      accesorios: datos.accesorios || null,
+    })
+    .eq('id_reparacion', idReparacion)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+// ==================== DIAGNOSTICO ====================
+
+export async function guardarDiagnostico(idReparacion, diagnostico) {
+  // Eliminar diagnostico previo si existe (uno por reparacion)
+  await supabase
+    .from('diagnostico_reparacion')
+    .delete()
+    .eq('id_reparacion', idReparacion)
+
+  const { data, error } = await supabase
+    .from('diagnostico_reparacion')
+    .insert([
+      {
+        id_reparacion: idReparacion,
+        observaciones: diagnostico.observaciones,
+        hallazgos: diagnostico.hallazgos,
+        tiempo_estimado: diagnostico.tiempoEstimado || null,
+      },
+    ])
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function obtenerDiagnostico(idReparacion) {
+  const { data, error } = await supabase
+    .from('diagnostico_reparacion')
+    .select('*')
+    .eq('id_reparacion', idReparacion)
+    .order('fecha_diagnostico', { ascending: false })
+    .limit(1)
+
+  if (error) throw error
+  return data && data.length ? data[0] : null
+}
+
+// ==================== COSTOS ====================
+
+export async function actualizarCostoManoObra(idReparacion, costoCs) {
+  const { data, error } = await supabase
+    .from('reparaciones')
+    .update({ costo_cs: Number(costoCs) || 0 })
+    .eq('id_reparacion', idReparacion)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
 // ==================== DETALLE / REPUESTOS USADOS ====================
 
 export async function listarRepuestosOrden(idReparacion) {
@@ -202,19 +315,20 @@ export async function agregarRepuestoOrden(idReparacion, idComponente, cantidad,
   const cantidadNum = Number(cantidad) || 1
   const precio = Number(precioUnitario) || 0
 
-  // Insertar una fila por cada unidad de repuesto (det_reparaciones no tiene columna cantidad)
-  const filas = Array.from({ length: cantidadNum }, () => ({
-    id_reparacion: idReparacion,
-    id_repuesto: idComponente,
-    datos_producto: null,
-    det_reparacion: null,
-    costo_repuesto_cs: precio,
-    costo_repuesto_d: 0,
-  }))
-
+  // Insertar una fila con la cantidad indicada
   const { data, error } = await supabase
     .from('det_reparaciones')
-    .insert(filas)
+    .insert([
+      {
+        id_reparacion: idReparacion,
+        id_repuesto: idComponente,
+        datos_producto: null,
+        det_reparacion: null,
+        cantidad: cantidadNum,
+        costo_repuesto_cs: precio,
+        costo_repuesto_d: 0,
+      },
+    ])
     .select()
 
   if (error) throw error
@@ -234,6 +348,44 @@ export async function quitarRepuestoOrden(idDetalle, idComponente, cantidad) {
 
   await devolverStockComponente(idComponente, Number(cantidad))
 }
+
+// ==================== FACTURA (generacion automatica al completar) ====================
+
+export async function generarFacturaParaReparacion(idReparacion, datosFactura) {
+  const { data, error } = await supabase
+    .from('factura')
+    .insert([
+      {
+        num_factura: datosFactura.numFactura || `REP-${idReparacion}`,
+        id_cliente: datosFactura.idCliente || null,
+        id_vendedor: datosFactura.idVendedor || null,
+        id_tipo_pago: datosFactura.idTipoPago || null,
+        id_sucursal: datosFactura.idSucursal || null,
+        subtotal_cs: Number(datosFactura.subtotalCs) || 0,
+        subtotal_d: Number(datosFactura.subtotalD) || 0,
+        iva: Number(datosFactura.iva) || 0,
+        total_cs: Number(datosFactura.totalCs) || 0,
+        total_d: Number(datosFactura.totalD) || 0,
+        cancelada: false,
+        anulada: false,
+        fecha_creacion: new Date().toISOString(),
+      },
+    ])
+    .select()
+    .single()
+
+  if (error) throw error
+
+  // Vincular la factura a la reparacion
+  await supabase
+    .from('reparaciones')
+    .update({ id_factura: data.id_factura })
+    .eq('id_reparacion', idReparacion)
+
+  return data
+}
+
+// ==================== STOCK ====================
 
 async function descontarStockComponente(idComponente, cantidad) {
   const { data: comp } = await supabase

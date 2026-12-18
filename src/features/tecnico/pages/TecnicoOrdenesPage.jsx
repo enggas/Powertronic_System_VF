@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icono from '../../admin/components/Icono'
 import { useSesion } from '../../auth/hooks/useSession'
-import { listarOrdenes, crearOrden, ESTADOS, ESTADO_COLOR } from '../services/ordenesReparacionService'
+import {
+  listarOrdenes,
+  ESTADOS,
+  ESTADO_COLOR,
+} from '../services/ordenesReparacionService'
 import { mensajeError } from '../../productos/utils/errores'
-import { useToast } from '../../admin/hooks/useToast'
 import '../tecnico.css'
 
 const FILTROS_ESTADO = [
@@ -19,33 +22,32 @@ const FILTROS_ESTADO = [
 
 export default function TecnicoOrdenesPage() {
   const { perfil, cargando } = useSesion()
-  const toast = useToast()
   const [ordenes, setOrdenes] = useState([])
   const [filtroEstado, setFiltroEstado] = useState('')
   const [busqueda, setBusqueda] = useState('')
+  const [filtroCliente, setFiltroCliente] = useState('')
+  const [filtroFecha, setFiltroFecha] = useState('')
+  const [filtroPrecioMin, setFiltroPrecioMin] = useState('')
+  const [filtroPrecioMax, setFiltroPrecioMax] = useState('')
   const [error, setError] = useState('')
-  const [version, setVersion] = useState(0)
-  const [abiertaNueva, setAbiertaNueva] = useState(false)
-  const [guardando, setGuardando] = useState(false)
+
+  const idTecnico = perfil?.id_perfil ?? null
 
   const cargar = useCallback(() => {
-    listarOrdenes({ estado: filtroEstado || undefined, busqueda: busqueda || undefined })
+    listarOrdenes({ idTecnico })
       .then((lista) => {
         setOrdenes(lista)
         setError('')
       })
       .catch((e) => setError(mensajeError(e, 'No se pudieron cargar las órdenes.')))
-  }, [filtroEstado, busqueda])
+  }, [idTecnico])
 
   useEffect(() => {
     if (!perfil) return
     cargar()
-  }, [perfil, version, cargar])
+  }, [perfil, cargar])
 
-  const recargar = () => {
-    setError('')
-    setVersion((v) => v + 1)
-  }
+  const recargar = cargar
 
   const cambiarFiltro = (clave) => {
     setFiltroEstado(clave)
@@ -62,28 +64,30 @@ export default function TecnicoOrdenesPage() {
     recargar()
   }
 
-  const abrirNueva = () => {
-    setError('')
-    setAbiertaNueva(true)
-  }
+  const termino = String(busqueda).toLowerCase()
+  const clienteTermino = String(filtroCliente).toLowerCase()
+  const precioMin = Number(filtroPrecioMin) || 0
+  const precioMax = Number(filtroPrecioMax) || 0
 
-  const cerrarNueva = () => {
-    setAbiertaNueva(false)
-  }
-
-  const guardarNueva = async () => {
-    setGuardando(true)
-    try {
-      await crearOrden()
-      toast.exito('Orden de reparación creada correctamente.')
-      cerrarNueva()
-      recargar()
-    } catch (err) {
-      setError(mensajeError(err, 'No se pudo crear la orden.'))
-    } finally {
-      setGuardando(false)
+  const visibles = ordenes.filter((o) => {
+    if (filtroEstado && o.estado !== filtroEstado) return false
+    if (termino && !String(o.id_reparacion || '').toLowerCase().includes(termino))
+      return false
+    if (clienteTermino) {
+      const nombre = o.cliente
+        ? `${o.cliente.nombres} ${o.cliente.apellidos || ''}`.toLowerCase()
+        : ''
+      if (!nombre.includes(clienteTermino)) return false
     }
-  }
+    if (filtroFecha) {
+      const fechaOrden = o.fecha_orden ? o.fecha_orden.slice(0, 10) : ''
+      if (fechaOrden !== filtroFecha) return false
+    }
+    const costo = Number(o.costo_cs || 0)
+    if (filtroPrecioMin && costo < precioMin) return false
+    if (filtroPrecioMax && costo > precioMax) return false
+    return true
+  })
 
   if (cargando || !perfil) {
     return (
@@ -94,24 +98,17 @@ export default function TecnicoOrdenesPage() {
     )
   }
 
-  const termino = String(busqueda).toLowerCase()
-  const visibles = ordenes.filter(
-    (o) =>
-      !termino ||
-      String(o.id_reparacion || '').toLowerCase().includes(termino)
-  )
-
   return (
     <section>
       <div className="pagina-cabecera">
         <div>
-          <h1>Órdenes de reparación</h1>
-          <p>Gestione el diagnóstico, reparación y entrega de equipos.</p>
+          <h1>Mis órdenes de reparación</h1>
+          <p>Órdenes asignadas a <strong>{perfil.nombre}</strong>.</p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn--primario" onClick={abrirNueva}>
+          <Link to="/tecnico/ordenes/nueva" className="btn btn--primario">
             <Icono nombre="orden" /> Nueva orden
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -141,6 +138,33 @@ export default function TecnicoOrdenesPage() {
           )}
         </div>
 
+        <div className="campo-busqueda" style={{ minWidth: '220px' }}>
+          <label className="etiqueta-campo">Cliente</label>
+          <input
+            type="text"
+            className="input"
+            placeholder="Nombre del cliente…"
+            value={filtroCliente}
+            onChange={(e) => {
+              setFiltroCliente(e.target.value)
+              recargar()
+            }}
+          />
+        </div>
+
+        <div className="campo-busqueda" style={{ minWidth: '160px' }}>
+          <label className="etiqueta-campo">Fecha de orden</label>
+          <input
+            type="date"
+            className="input"
+            value={filtroFecha}
+            onChange={(e) => {
+              setFiltroFecha(e.target.value)
+              recargar()
+            }}
+          />
+        </div>
+
         <div className="filtro-estados">
           <span className="etiqueta-filtro">Estado:</span>
           {FILTROS_ESTADO.map((f) => (
@@ -153,6 +177,39 @@ export default function TecnicoOrdenesPage() {
               {f.etiqueta}
             </button>
           ))}
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end', minWidth: '200px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+            <label className="etiqueta-campo">Precio mín. (C$)</label>
+            <input
+              type="number"
+              className="input"
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+              value={filtroPrecioMin}
+              onChange={(e) => {
+                setFiltroPrecioMin(e.target.value)
+                recargar()
+              }}
+            />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+            <label className="etiqueta-campo">Precio máx. (C$)</label>
+            <input
+              type="number"
+              className="input"
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+              value={filtroPrecioMax}
+              onChange={(e) => {
+                setFiltroPrecioMax(e.target.value)
+                recargar()
+              }}
+            />
+          </div>
         </div>
       </div>
 
@@ -171,6 +228,7 @@ export default function TecnicoOrdenesPage() {
                 <th scope="col">Estado</th>
                 <th scope="col" className="num">Fecha orden</th>
                 <th scope="col" className="num">Costo (C$)</th>
+                <th scope="col">Cliente</th>
                 <th scope="col">Acción</th>
               </tr>
             </thead>
@@ -194,10 +252,15 @@ export default function TecnicoOrdenesPage() {
                         })
                       : '—'}
                   </td>
-                  <td data-label="Costo" className="num">
+                  <td data-label="Costo (C$)" className="num">
                     {Number(o.costo_cs || 0).toLocaleString('es-NI', {
                       minimumFractionDigits: 2,
                     })}
+                  </td>
+                  <td data-label="Cliente">
+                    {o.cliente
+                      ? `${o.cliente.nombres} ${o.cliente.apellidos || ''}`
+                      : '—'}
                   </td>
                   <td data-label="Acción">
                     <Link
@@ -213,41 +276,9 @@ export default function TecnicoOrdenesPage() {
           </table>
         </div>
       )}
-
-      {/* Modal nueva orden */}
-      <div
-        className={
-          'tecnico-modal-fondo ' + (abiertaNueva ? 'tecnico-modal-fondo--abierto' : '')
-        }
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget) cerrarNueva()
-        }}
-      >
-        <div className="modal modal--md" role="dialog" aria-modal="true" aria-labelledby="titulo-nueva-orden">
-          <header className="modal__cabecera">
-            <h2 id="titulo-nueva-orden">Nueva orden de reparación</h2>
-            <button type="button" className="btn-icono" onClick={cerrarNueva} aria-label="Cerrar">
-              ×
-            </button>
-          </header>
-          <div className="modal__cuerpo formulario">
-            <p>Se creará una orden de reparación vacía. El diagnóstico, estado y repuestos se registran desde el detalle de la orden.</p>
-            <div className="acciones-modal" style={{ marginTop: '1rem' }}>
-              <button type="button" className="btn btn--secundario" onClick={cerrarNueva} disabled={guardando}>
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className="btn btn--primario"
-                disabled={guardando}
-                onClick={guardarNueva}
-              >
-                {guardando ? 'Creando…' : 'Crear orden'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
   )
 }
+
+
+

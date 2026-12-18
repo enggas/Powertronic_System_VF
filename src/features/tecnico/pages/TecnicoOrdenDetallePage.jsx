@@ -3,10 +3,15 @@ import { useParams, Link } from 'react-router-dom'
 import Icono from '../../admin/components/Icono'
 import { useSesion } from '../../auth/hooks/useSession'
 import { listarComponentesSueltos } from '../../vendedor/services/componentesService'
+import EquipoRecepcionForm from '../components/EquipoRecepcionForm'
+import DiagnosticoForm from '../components/DiagnosticoForm'
 import {
   obtenerOrden,
   actualizarEstado,
   cancelarOrden,
+  reactivarOrden,
+  obtenerDiagnostico,
+  actualizarCostoManoObra,
   agregarRepuestoOrden,
   quitarRepuestoOrden,
   ESTADOS,
@@ -22,11 +27,14 @@ export default function TecnicoOrdenDetallePage() {
   const { perfil, cargando } = useSesion()
   const toast = useToast()
   const [orden, setOrden] = useState(null)
+  const [diagnostico, setDiagnostico] = useState(null)
   const [componentes, setComponentes] = useState([])
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [guardandoRepuesto, setGuardandoRepuesto] = useState(null)
   const [abiertaRepuesto, setAbiertaRepuesto] = useState(false)
+  const [abiertaEquipo, setAbiertaEquipo] = useState(false)
+  const [abiertaDiagnostico, setAbiertaDiagnostico] = useState(false)
   const [formRepuesto, setFormRepuesto] = useState({ id_componente: '', cantidad: '1' })
 
   useEffect(() => {
@@ -48,13 +56,25 @@ export default function TecnicoOrdenDetallePage() {
   }, [idReparacion])
 
   useEffect(() => {
+    if (!idReparacion) return
+    let activo = true
+    obtenerDiagnostico(idReparacion)
+      .then((d) => {
+        if (activo) setDiagnostico(d)
+      })
+      .catch(() => {
+        if (activo) setDiagnostico(null)
+      })
+    return () => {
+      activo = false
+    }
+  }, [idReparacion])
+
+  useEffect(() => {
     let activo = true
     listarComponentesSueltos()
       .then((c) => {
-        if (activo) {
-          setComponentes(c)
-          if (c.length === 0) setError('No hay componentes con stock disponibles para usar como repuestos.')
-        }
+        if (activo) setComponentes(c)
       })
       .catch((e) => {
         if (activo) setError(mensajeError(e, 'No se pudieron cargar los componentes/repuestos.'))
@@ -71,7 +91,17 @@ export default function TecnicoOrdenDetallePage() {
       .catch((e) => setError(mensajeError(e, 'No se pudo actualizar la orden.')))
   }
 
+  const rol = perfil?.roles?.nombre ?? ''
+  const esAdmin = rol === 'Administrador'
+  const esTecnicoAsignado = orden ? orden.id_tecnico === (perfil?.id_perfil ?? null) : false
+  const puedeCambiarEstado = esAdmin || esTecnicoAsignado
+
+  // Admin solo puede cambiar a cancelado si la orden no le pertenece
+  const adminSoloCancelar = esAdmin && !esTecnicoAsignado && orden?.id_tecnico != null
+
   const cambiarEstado = (estado) => {
+    if (!puedeCambiarEstado) return
+    if (adminSoloCancelar && estado !== 'cancelado') return
     setGuardando(true)
     actualizarEstado(idReparacion, estado)
       .then(() => {
@@ -82,9 +112,22 @@ export default function TecnicoOrdenDetallePage() {
       .finally(() => setGuardando(false))
   }
 
-  const eliminarRepuesto = (idDetalle, idComponente) => {
+  const guardarCostoManoObra = async (costoCs) => {
+    setGuardando(true)
+    try {
+      await actualizarCostoManoObra(idReparacion, costoCs)
+      toast.exito('Costo de mano de obra actualizado.')
+      recargar()
+    } catch (e) {
+      setError(mensajeError(e, 'No se pudo actualizar el costo.'))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const eliminarRepuesto = (idDetalle, idComponente, cantidad) => {
     if (!window.confirm('¿Quitar este repuesto de la orden?')) return
-    quitarRepuestoOrden(idDetalle, idComponente, 1)
+    quitarRepuestoOrden(idDetalle, idComponente, cantidad)
       .then(() => {
         toast.exito('Repuesto quitado.')
         recargar()
@@ -104,24 +147,20 @@ export default function TecnicoOrdenDetallePage() {
       setError('Seleccione un componente/repuesto.')
       return
     }
-
     const cantidad = Number(formRepuesto.cantidad)
     if (!Number.isFinite(cantidad) || cantidad < 1) {
       setError('La cantidad debe ser mayor a 0.')
       return
     }
-
     const comp = componentes.find((c) => c.id === formRepuesto.id_componente)
     if (!comp) {
       setError('Componente no válido.')
       return
     }
-
     if ((comp.stock ?? 0) < cantidad) {
       setError('No hay suficiente stock disponible. Stock actual: ' + (comp.stock ?? 0))
       return
     }
-
     setGuardandoRepuesto(comp.id)
     agregarRepuestoOrden(idReparacion, comp.id, cantidad, comp.precio)
       .then(() => {
@@ -131,6 +170,26 @@ export default function TecnicoOrdenDetallePage() {
       })
       .catch((e) => setError(mensajeError(e, 'No se pudo agregar el repuesto.')))
       .finally(() => setGuardandoRepuesto(null))
+  }
+
+  const cancelarOrdenPage = () => {
+    if (!window.confirm('¿Cancelar esta orden de reparación?')) return
+    cancelarOrden(idReparacion)
+      .then(() => {
+        toast.exito('Orden cancelada.')
+        recargar()
+      })
+      .catch((e) => setError(mensajeError(e, 'No se pudo cancelar la orden.')))
+  }
+
+  const reactivarOrdenPage = () => {
+    if (!window.confirm('¿Reactivar esta orden cancelada?')) return
+    reactivarOrden(idReparacion)
+      .then(() => {
+        toast.exito('Orden reactivada.')
+        recargar()
+      })
+      .catch((e) => setError(mensajeError(e, 'No se pudo reactivar la orden.')))
   }
 
   if (cargando || !perfil) {
@@ -167,38 +226,58 @@ export default function TecnicoOrdenDetallePage() {
 
   const repuestos = orden.detalle_reparacion ?? []
   const totalRepuestos = repuestos.reduce(
-    (acc, d) => acc + (Number(d.costo_repuesto_cs) || 0),
+    (acc, d) => acc + (Number(d.costo_repuesto_cs || 0) * Number(d.cantidad || 1)),
     0
   )
+  const totalReparacion = Number(orden.costo_cs || 0) + totalRepuestos
+
+  const fecha = orden.fecha_orden
+    ? new Date(orden.fecha_orden).toLocaleDateString('es-NI', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '—'
+
+  const fechaEntrega = orden.fecha_entrega
+    ? new Date(orden.fecha_entrega).toLocaleDateString('es-NI', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '—'
 
   return (
     <section>
       <div className="pagina-cabecera">
         <div>
           <h1>Orden ORD-{orden.id_reparacion}</h1>
-          <p>Fecha de orden: {orden.fecha_orden ? new Date(orden.fecha_orden).toLocaleDateString('es-NI', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</p>
+          <p>Fecha de orden: {fecha}</p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <Link to="/tecnico/ordenes" className="btn btn--texto btn--sm">
             <Icono nombre="inicio" tamano={16} /> Volver
           </Link>
-          <button
-            type="button"
-            className={`btn btn--peligro btn--sm`}
-            onClick={() => {
-              if (window.confirm('¿Cancelar esta orden de reparación?')) {
-                cancelarOrden(idReparacion)
-                  .then(() => {
-                    toast.exito('Orden cancelada.')
-                    recargar()
-                  })
-                  .catch((e) => setError(mensajeError(e, 'No se pudo cancelar la orden.')))
-              }
-            }}
-            disabled={guardando || orden.estado === 'cancelado' || orden.estado === 'entregado'}
-          >
-            {guardando ? 'Procesando…' : 'Cancelar orden'}
-          </button>
+          {orden.estado !== 'cancelado' && orden.estado !== 'entregado' && (
+            <button
+              type="button"
+              className="btn btn--peligro btn--sm"
+              onClick={cancelarOrdenPage}
+              disabled={guardando || !puedeCambiarEstado}
+            >
+              Cancelar orden
+            </button>
+          )}
+          {orden.estado === 'cancelado' && puedeCambiarEstado && (
+            <button
+              type="button"
+              className="btn btn--secundario btn--sm"
+              onClick={reactivarOrdenPage}
+              disabled={guardando || !puedeCambiarEstado}
+            >
+              Reactivar orden
+            </button>
+          )}
         </div>
       </div>
 
@@ -233,24 +312,70 @@ export default function TecnicoOrdenDetallePage() {
           <strong>{totalRepuestos.toLocaleString('es-NI', { minimumFractionDigits: 2 })}</strong>
         </article>
         <article className="tarjeta orden-dato">
+          <p>Total reparación (C$)</p>
+          <strong style={{ color: 'var(--azul-900)' }}>{totalReparacion.toLocaleString('es-NI', { minimumFractionDigits: 2 })}</strong>
+        </article>
+        <article className="tarjeta orden-dato">
           <p>Fecha entrega</p>
-          <strong>
-            {orden.fecha_entrega
-              ? new Date(orden.fecha_entrega).toLocaleDateString('es-NI', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })
-              : '—'}
-          </strong>
+          <strong>{fechaEntrega}</strong>
         </article>
       </div>
 
       <div className="orden-bloques">
         <div className="orden-bloque orden-bloque--ancho">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+            <h2 className="orden-subtitulo">Acciones de la orden</h2>
+          </div>
+          <div className="estado-botones" style={{ gap: '0.5rem' }}>
+            <button
+              type="button"
+              className="btn btn--primario btn--sm"
+              onClick={() => setAbiertaEquipo(true)}
+              disabled={guardando || orden.estado === 'entregado' || orden.estado === 'cancelado' || !puedeCambiarEstado}
+            >
+              <Icono nombre="orden" tamano={16} /> Registrar recepción de equipo
+            </button>
+            <button
+              type="button"
+              className="btn btn--primario btn--sm"
+              onClick={() => setAbiertaDiagnostico(true)}
+              disabled={guardando || orden.estado === 'entregado' || orden.estado === 'cancelado' || !puedeCambiarEstado}
+            >
+              <Icono nombre="diagnostico" tamano={16} /> Registrar diagnóstico
+            </button>
+            {orden.estado === 'completado' || orden.estado === 'entregado' ? (
+              <button
+                type="button"
+                className="btn btn--primario btn--sm"
+                onClick={() => {
+                  const v = window.prompt('Costo de mano de obra (C$):', String(orden.costo_cs || 0))
+                  if (v !== null) guardarCostoManoObra(v)
+                }}
+                disabled={guardando || !puedeCambiarEstado}
+              >
+                <Icono nombre="repuesto" tamano={16} /> Definir costo mano de obra
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--primario btn--sm chip-estado--bloqueado"
+                disabled
+              >
+                Definir costo mano de obra
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="orden-bloques">
+        <div className="orden-bloque orden-bloque--ancho">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
             <h2 className="orden-subtitulo">Cambiar estado</h2>
-            <span className="texto-ayuda">Estado actual: {ESTADOS[orden.estado] || orden.estado}</span>
+            <span className="texto-ayuda">
+              Estado actual: {ESTADOS[orden.estado] || orden.estado}
+              {!puedeCambiarEstado && ' (solo el técnico asignado o el administrador pueden cambiarlo)'}
+            </span>
           </div>
           <div className="estado-botones">
             {Object.entries(ESTADOS).map(([clave, etiqueta]) => {
@@ -258,7 +383,9 @@ export default function TecnicoOrdenDetallePage() {
               const noPermitido =
                 orden.estado === 'entregado' ||
                 orden.estado === 'cancelado' ||
-                clave === 'entregado'
+                clave === 'entregado' ||
+                !puedeCambiarEstado ||
+                (adminSoloCancelar && clave !== 'cancelado')
               return (
                 <button
                   key={clave}
@@ -288,7 +415,12 @@ export default function TecnicoOrdenDetallePage() {
               type="button"
               className="btn btn--primario btn--sm"
               onClick={abrirRepuesto}
-              disabled={guardandoRepuesto || orden.estado === 'entregado' || orden.estado === 'cancelado'}
+              disabled={
+                guardandoRepuesto ||
+                orden.estado === 'entregado' ||
+                orden.estado === 'cancelado' ||
+                !puedeCambiarEstado
+              }
             >
               <Icono nombre="repuesto" tamano={16} /> Agregar repuesto
             </button>
@@ -303,13 +435,17 @@ export default function TecnicoOrdenDetallePage() {
               <thead>
                 <tr>
                   <th scope="col">Repuesto</th>
-                  <th scope="col" className="num">Costo (C$)</th>
+                  <th scope="col" className="num">Cant.</th>
+                  <th scope="col" className="num">Costo unit. (C$)</th>
+                  <th scope="col" className="num">Subtotal (C$)</th>
                   <th scope="col">Acción</th>
                 </tr>
               </thead>
               <tbody>
                 {repuestos.map((d) => {
-                  const subtotal = Number(d.costo_repuesto_cs || 0)
+                  const cantidad = Number(d.cantidad || 1)
+                  const unitario = Number(d.costo_repuesto_cs || 0)
+                  const subtotal = unitario * cantidad
                   return (
                     <tr key={d.id_det_reparacion}>
                       <td data-label="Repuesto" className="td-principal">
@@ -321,14 +457,18 @@ export default function TecnicoOrdenDetallePage() {
                           </>
                         ) : null}
                       </td>
-                      <td data-label="Costo" className="num">
+                      <td data-label="Cant." className="num">{cantidad}</td>
+                      <td data-label="Costo unit." className="num">
+                        {unitario.toLocaleString('es-NI', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td data-label="Subtotal" className="num">
                         {subtotal.toLocaleString('es-NI', { minimumFractionDigits: 2 })}
                       </td>
                       <td data-label="Acción">
                         <button
                           type="button"
                           className="btn btn-link btn--sm"
-                          onClick={() => eliminarRepuesto(d.id_det_reparacion, d.id_repuesto)}
+                          onClick={() => eliminarRepuesto(d.id_det_reparacion, d.id_repuesto, cantidad)}
                           disabled={guardandoRepuesto}
                         >
                           Quitar
@@ -398,6 +538,68 @@ export default function TecnicoOrdenDetallePage() {
           </form>
         </div>
       </div>
+
+      {/* Modal recepcion de equipo */}
+      <div
+        className={
+          'tecnico-modal-fondo ' + (abiertaEquipo ? 'tecnico-modal-fondo--abierto' : '')
+        }
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setAbiertaEquipo(false)
+        }}
+      >
+        <div className="modal modal--md" role="dialog" aria-modal="true" aria-labelledby="titulo-recepcion-equipo">
+          <header className="modal__cabecera">
+            <h2 id="titulo-recepcion-equipo">Recepción de equipo</h2>
+            <button type="button" className="btn-icono" onClick={() => setAbiertaEquipo(false)} aria-label="Cerrar">
+              ×
+            </button>
+          </header>
+          <div className="modal__cuerpo formulario">
+            <EquipoRecepcionForm
+              idReparacion={idReparacion}
+              datosActual={orden}
+              onGuardado={() => {
+                setAbiertaEquipo(false)
+                recargar()
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Modal diagnostico */}
+      <div
+        className={
+          'tecnico-modal-fondo ' + (abiertaDiagnostico ? 'tecnico-modal-fondo--abierto' : '')
+        }
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setAbiertaDiagnostico(false)
+        }}
+      >
+        <div className="modal modal--md" role="dialog" aria-modal="true" aria-labelledby="titulo-diagnostico">
+          <header className="modal__cabecera">
+            <h2 id="titulo-diagnostico">Diagnóstico</h2>
+            <button type="button" className="btn-icono" onClick={() => setAbiertaDiagnostico(false)} aria-label="Cerrar">
+              ×
+            </button>
+          </header>
+          <div className="modal__cuerpo formulario">
+            <DiagnosticoForm
+              idReparacion={idReparacion}
+              diagnosticoActual={diagnostico}
+              onGuardado={() => {
+                setAbiertaDiagnostico(false)
+                recargar()
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
     </section>
   )
 }
+
+
+

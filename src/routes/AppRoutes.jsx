@@ -22,6 +22,9 @@ import TecnicoLayout from '../features/tecnico/components/TecnicoLayout.jsx'
 import TecnicoInicioPage from '../features/tecnico/pages/TecnicoInicioPage.jsx'
 import TecnicoOrdenesPage from '../features/tecnico/pages/TecnicoOrdenesPage.jsx'
 import TecnicoOrdenDetallePage from '../features/tecnico/pages/TecnicoOrdenDetallePage.jsx'
+import TecnicoOrdenesDisponiblesPage from '../features/tecnico/pages/TecnicoOrdenesDisponiblesPage.jsx'
+import TecnicoEntregadasPage from '../features/tecnico/pages/TecnicoEntregadasPage.jsx'
+import TecnicoNuevaOrdenPage from '../features/tecnico/pages/TecnicoNuevaOrdenPage.jsx'
 
 // Páginas del módulo admin (se crean conforme se implementan)
 import AdminInventarioPage from '../features/admin/pages/AdminInventarioPage.jsx'
@@ -79,6 +82,9 @@ export default function AppRoutes() {
               <Route path="/tecnico" element={<TecnicoInicioPage />} />
               <Route path="/tecnico/ordenes" element={<TecnicoOrdenesPage />} />
               <Route path="/tecnico/ordenes/:id" element={<TecnicoOrdenDetallePage />} />
+              <Route path="/tecnico/ordenes/nueva" element={<TecnicoNuevaOrdenPage />} />
+              <Route path="/tecnico/ordenes/disponibles" element={<TecnicoOrdenesDisponiblesPage />} />
+              <Route path="/tecnico/entregadas" element={<TecnicoEntregadasPage />} />
             </Route>
           </Route>
         </Route>

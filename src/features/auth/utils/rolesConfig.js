@@ -13,7 +13,9 @@ const MENU_VENTAS = [
 
 export const MENU_TECNICO = [
   { to: '/tecnico', etiqueta: 'Inicio', icono: 'inicio', end: true },
-  { to: '/tecnico/ordenes', etiqueta: 'Órdenes de reparación', icono: 'orden' },
+  { to: '/tecnico/ordenes', etiqueta: 'Mis órdenes', icono: 'orden' },
+  { to: '/tecnico/ordenes/disponibles', etiqueta: 'Órdenes disponibles', icono: 'orden' },
+  { to: '/tecnico/entregadas', etiqueta: 'Órdenes entregadas', icono: 'entrega' },
   { to: '/tecnico/componentes', etiqueta: 'Componentes y repuestos', icono: 'repuesto' },
 ]
 

@@ -456,6 +456,138 @@
   text-decoration: underline;
 }
 
+/* ================= Kanban Board ================= */
+.kanban {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  padding-bottom: 1rem;
+  scrollbar-width: thin;
+}
+.kanban__columna {
+  flex: 0 0 auto;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.kanban__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: var(--azul-900);
+  color: var(--blanco);
+  border-radius: 8px 8px 0 0;
+}
+.kanban__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.kanban__conteo {
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+.kanban__items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--blanco);
+  border: 1px solid var(--gris-claro);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  min-height: 200px;
+}
+.kanban__vacio {
+  padding: 1rem;
+  text-align: center;
+  color: var(--gris-500);
+  font-size: 0.875rem;
+}
+.kanban__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--gris-claro);
+  border-radius: 8px;
+  background: var(--blanco);
+  text-decoration: none;
+  color: inherit;
+}
+.kanban__tarjeta:hover {
+  border-color: var(--azul-900);
+  background: var(--azul-50);
+}
+.kanban__numero {
+  font-weight: 700;
+  color: var(--azul-900);
+  font-size: 0.95rem;
+}
+.kanban__fecha {
+  font-size: 0.8rem;
+  color: var(--gris-500);
+}
+.kanban__costo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--gris-900);
+  margin-top: auto;
+}
+.kanban__pie {
+  font-size: 0.75rem;
+  color: var(--gris-500);
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 900px) {
+  .kanban__columna {
+    width: 220px;
+  }
+}
+
+/* ================= Orden Card (listado) ================= */
+.orden-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--gris-claro);
+  border-radius: 8px;
+  background: var(--blanco);
+  text-decoration: none;
+  color: inherit;
+}
+.orden-card:hover {
+  border-color: var(--azul-900);
+  background: var(--azul-50);
+}
+.orden-card__numero {
+  font-weight: 700;
+  color: var(--azul-900);
+  font-size: 0.95rem;
+}
+.orden-card__fecha {
+  font-size: 0.8rem;
+  color: var(--gris-500);
+}
+.orden-card__costo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--gris-900);
+  margin-top: auto;
+}
+.orden-card__cliente {
+  font-size: 0.8rem;
+  color: var(--gris-600);
+}
+
 .tecnico-modal-fondo {
   position: fixed;
   inset: 0;
