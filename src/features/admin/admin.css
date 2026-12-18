@@ -1,22 +1,425 @@
-.tabla__contenedor {
-  overflow-x: auto;
+/* =========================================================
+   Estilos del Módulo Administrador · Powertronic
+   Paleta: azul oscuro, blanco, gris oscuro
+   ========================================================= */
+
+/* ---------- Contenedor principal del módulo ---------- */
+.modulo {
   background: var(--blanco);
   border: 1px solid var(--gris-200);
   border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 1.5rem;
 }
-.precio-edicion,
-.precio-acciones {
+
+.modulo__encabezado {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--gris-200);
 }
-.precio-edicion .input {
-  width: 110px;
-}
-.consulta-detalle {
-  display: block;
+
+.modulo__grupo {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--gris-500);
-  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
 }
+
+.modulo__titulo {
+  font-size: 1.5rem;
+  color: var(--azul-900);
+  margin: 0;
+}
+
+.modulo__descripcion {
+  color: var(--gris-500);
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+}
+
+.modulo__nota {
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--gris-500);
+  font-style: italic;
+}
+
+/* ---------- Filtros ---------- */
+.filtro-sucursal,
+.filtros-compras,
+.filtros-facturas,
+.filtros-reparaciones,
+.filtros-inventario {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.filtro-sucursal label,
+.filtros-compras label,
+.filtros-facturas label,
+.filtros-reparaciones label,
+.filtros-inventario label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--gris-700);
+}
+
+.filtro-sucursal .input,
+.filtros-compras .input,
+.filtros-facturas .input,
+.filtros-reparaciones .input,
+.filtros-inventario .input {
+  min-width: 200px;
+  max-width: 300px;
+}
+
+/* ---------- Estadísticas / Indicadores ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat {
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.stat__icono {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.stat__titulo {
+  font-size: 0.875rem;
+  color: var(--gris-500);
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.stat__valor {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--azul-900);
+  line-height: 1.2;
+}
+
+/* ---------- Alertas del dashboard ---------- */
+.alertas {
+  margin-bottom: 1.5rem;
+}
+
+.alertas__titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--azul-900);
+  margin-bottom: 0.75rem;
+}
+
+.alertas__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.alerta--aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  background: var(--aviso-bg);
+  color: var(--aviso);
+  border-left: 4px solid var(--aviso);
+}
+
+.alerta--aviso strong {
+  color: var(--aviso);
+}
+
+/* ---------- Accesos rápidos ---------- */
+.accesos {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.accesos__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.accesos__titulo {
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gris-500);
+  font-weight: 700;
+}
+
+.accesos__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.acceso {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.acceso:hover {
+  border-color: var(--azul-300);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
+  transform: translateY(-1px);
+}
+
+.acceso__icono {
+  font-size: 1.75rem;
+  line-height: 1;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: var(--azul-50);
+  border-radius: 10px;
+  color: var(--azul-800);
+}
+
+.acceso__nombre {
+  display: block;
+  font-weight: 700;
+  color: var(--azul-900);
+  font-size: 0.95rem;
+  margin-bottom: 0.15rem;
+}
+
+.acceso__texto {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--gris-500);
+  line-height: 1.4;
+}
+
+/* ---------- Estados de filas inactivas ---------- */
+.fila--inactiva {
+  opacity: 0.55;
+  background: var(--gris-100) !important;
+}
+
+.fila--inactiva:hover {
+  background: var(--gris-100) !important;
+}
+
+/* ---------- Badges de estado específicos ---------- */
+.estado--activa {
+  background: var(--exito-bg);
+  color: var(--exito);
+}
+
+.estado--cancelada {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.estado--anulada {
+  background: var(--aviso-bg);
+  color: var(--aviso);
+}
+
+/* Badges de estado de reparación */
+.badge--pendiente {
+  background: var(--gris-200);
+  color: var(--gris-700);
+}
+
+.badge--diagnostico {
+  background: var(--azul-100);
+  color: var(--azul-800);
+}
+
+.badge--en_proceso {
+  background: var(--azul-900);
+  color: var(--blanco);
+}
+
+.badge--completado {
+  background: var(--exito-bg);
+  color: var(--exito);
+}
+
+.badge--entregado {
+  background: var(--azul-100);
+  color: var(--azul-800);
+}
+
+.badge--cancelado {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+/* Badges de estado de compras */
+.estado--recibida {
+  background: var(--exito-bg);
+  color: var(--exito);
+}
+
+.estado--pendiente {
+  background: var(--aviso-bg);
+  color: var(--aviso);
+}
+
+/* ---------- Visualmente oculto (accesibilidad) ---------- */
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Estado vacío ---------- */
+.estado-vacio {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.estado-vacio h3 {
+  margin: 0;
+  color: var(--azul-900);
+}
+
+.estado-vacio p {
+  color: var(--gris-500);
+  max-width: 420px;
+}
+
+/* ---------- Cargando ---------- */
+.cargando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  color: var(--gris-500);
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--gris-200);
+  border-top-color: var(--azul-800);
+  border-radius: 50%;
+  animation: girar 0.7s linear infinite;
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 760px) {
+  .modulo {
+    padding: 1rem;
+  }
+  
+  .modulo__encabezado {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .modulo__encabezado .btn {
+    width: 100%;
+  }
+  
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  
+  .accesos__lista {
+    grid-template-columns: 1fr;
+  }
+  
+  .filtro-sucursal,
+  .filtros-compras,
+  .filtros-facturas,
+  .filtros-reparaciones,
+  .filtros-inventario {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .filtro-sucursal .input,
+  .filtros-compras .input,
+  .filtros-facturas .input,
+  .filtros-reparaciones .input,
+  .filtros-inventario .input {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+/* ---------- Modal extra grande (xl) ---------- */
+.modal--xl {
+  max-width: 1200px;
+}
+
+/* ---------- Heredados de global (para referencia, ya existen en index.css) ---------- */
+/*
+.tabla__contenedor { overflow-x: auto; background: var(--blanco); border: 1px solid var(--gris-200); border-radius: var(--radio); }
+.tabla { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.tabla th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gris-500); font-weight: 700; background: var(--gris-100); padding: 0.75rem 1rem; white-space: nowrap; }
+.tabla td { padding: 0.75rem 1rem; border-top: 1px solid var(--gris-200); vertical-align: middle; }
+.tabla tbody tr:hover { background: var(--azul-50); }
+.tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
+.td-principal { font-weight: 600; }
+.tabla__acciones { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.badge { display: inline-flex; align-items: center; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; background: var(--gris-200); color: var(--gris-700); }
+.badge--azul { background: var(--azul-100); color: var(--azul-800); }
+.badge--oscuro { background: var(--azul-900); color: var(--blanco); }
+.badge--exito { background: var(--exito-bg); color: var(--exito); }
+.badge--error { background: var(--error-bg); color: var(--error); }
+*/

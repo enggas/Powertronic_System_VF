@@ -432,9 +432,34 @@ export default function AdminReparacionesPage() {
                   </tbody>
                 </table>
               ) : (
-                <p style={{ color: 'var(--gris-500)', fontStyle: 'italic' }}>Sin diagnóstico ni repuestos registrados.</p>
+                <p style={{ color: 'var(--gris-500)', fontStyle: 'italic' }}>Sin repuestos registrados.</p>
               )}
             </div>
+
+            {/* Diagnóstico de la recepción */}
+            {reparacionSeleccionada.diagnostico && (
+              <div className="campo" style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--gris-200)' }}>
+                <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>Diagnóstico registrado en recepción</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Observaciones</p>
+                    <p style={{ whiteSpace: 'pre-wrap' }}>{reparacionSeleccionada.diagnostico.observaciones}</p>
+                  </div>
+                  <div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Hallazgos</p>
+                    <p style={{ whiteSpace: 'pre-wrap' }}>{reparacionSeleccionada.diagnostico.hallazgos}</p>
+                  </div>
+                  <div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Tiempo estimado</p>
+                    <p>{reparacionSeleccionada.diagnostico.tiempo_estimado ? `${reparacionSeleccionada.diagnostico.tiempo_estimado} horas` : '—'}</p>
+                  </div>
+                  <div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Fecha de diagnóstico</p>
+                    <p>{formatoFecha(reparacionSeleccionada.diagnostico.fecha_diagnostico)}</p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {guardarError && (
               <div className="alerta alerta--error" role="alert" style={{ marginTop: '1rem' }}>

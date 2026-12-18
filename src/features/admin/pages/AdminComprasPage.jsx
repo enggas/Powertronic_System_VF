@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useToast } from '../hooks/useToast'
 import { useSesion } from '../../auth/hooks/useSession'
 import Modal from '../components/Modal'
+import ConfirmModal from '../components/ConfirmModal'
 import {
   listarCompras,
   cancelarCompra,
@@ -9,6 +10,8 @@ import {
   calcularSaldoCompra,
   listarSucursales,
   listarCatalogo,
+  crearCompraConDetalle,
+  recibirCompra,
 } from '../services/adminService'
 import { formatoMoneda } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
@@ -16,10 +19,12 @@ import '../admin.css'
 
 export default function AdminComprasPage() {
   const toast = useToast()
-  useSesion()
+  const { esAdmin } = useSesion()
   const [compras, setCompras] = useState([])
   const [sucursales, setSucursales] = useState([])
   const [tiposPago, setTiposPago] = useState([])
+  const [productos, setProductos] = useState([])
+  const [componentes, setComponentes] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
@@ -36,18 +41,38 @@ export default function AdminComprasPage() {
   const [cancelarAbierto, setCancelarAbierto] = useState(false)
   const [compraParaCancelar, setCompraParaCancelar] = useState(null)
 
+  // Nueva compra
+  const [nuevaCompraAbierta, setNuevaCompraAbierta] = useState(false)
+  const [nuevaCompraForm, setNuevaCompraForm] = useState({
+    proveedor: '',
+    id_tipo_pago: '',
+    id_sucursal: '',
+    items: [],
+  })
+  const [nuevaCompraGuardando, setNuevaCompraGuardando] = useState(false)
+  const [nuevaCompraError, setNuevaCompraError] = useState('')
+
+  // Recepción de compra
+  const [recibirAbierto, setRecibirAbierto] = useState(false)
+  const [compraParaRecibir, setCompraParaRecibir] = useState(null)
+  const [recibiendo, setRecibiendo] = useState(false)
+
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   const cargarDatos = useCallback(async () => {
     setCargando(true)
     setError('')
     try {
-      const [sucursalesData, tiposPagoData] = await Promise.all([
+      const [sucursalesData, tiposPagoData, productosData, componentesData] = await Promise.all([
         listarSucursales(),
         listarCatalogo('tiposPago'),
+        listarCatalogo('productos'),
+        listarCatalogo('componentes'),
       ])
       setSucursales(sucursalesData)
       setTiposPago(tiposPagoData)
+      setProductos(productosData)
+      setComponentes(componentesData)
     } catch (err) {
       const msg = mensajeError(err, 'No se pudieron cargar los datos iniciales.')
       setError(msg)
@@ -81,7 +106,8 @@ export default function AdminComprasPage() {
 
   const estadoCompra = (c) => {
     if (c.cancelada) return { texto: 'Cancelada', clase: 'estado--cancelada' }
-    return { texto: 'Activa', clase: 'estado--activa' }
+    if (c.recibida) return { texto: 'Recibida', clase: 'estado--recibida' }
+    return { texto: 'Pendiente', clase: 'estado--pendiente' }
   }
 
   const abrirDetalleCompra = async (compra) => {
@@ -150,6 +176,153 @@ export default function AdminComprasPage() {
     }
   }
 
+  // ========== NUEVA COMPRA ==========
+
+  const abrirNuevaCompra = useCallback(() => {
+    setNuevaCompraForm({
+      proveedor: '',
+      id_tipo_pago: '',
+      id_sucursal: '',
+      items: [],
+    })
+    setNuevaCompraError('')
+    setNuevaCompraAbierta(true)
+  }, [])
+
+  const cerrarNuevaCompra = useCallback(() => {
+    setNuevaCompraAbierta(false)
+    setNuevaCompraForm({
+      proveedor: '',
+      id_tipo_pago: '',
+      id_sucursal: '',
+      items: [],
+    })
+    setNuevaCompraError('')
+  }, [])
+
+  const agregarItemCompra = useCallback((tipo, id, cantidad, precioUnitario) => {
+    const cantidadNum = Number(cantidad) || 1
+    const precio = Number(precioUnitario) || 0
+    if (cantidadNum < 1 || precio < 0) return
+
+    setNuevaCompraForm(prev => {
+      // Verificar si ya existe el item
+      const existe = prev.items.find(item => 
+        (tipo === 'producto' && item.id_prod === id) ||
+        (tipo === 'componente' && item.id_componente === id)
+      )
+      if (existe) {
+        toast.error('Este producto/componente ya está en la lista.')
+        return prev
+      }
+      return {
+        ...prev,
+        items: [...prev.items, {
+          id_prod: tipo === 'producto' ? id : null,
+          id_componente: tipo === 'componente' ? id : null,
+          cantidad: cantidadNum,
+          precio_unitario: precio,
+        }]
+      }
+    })
+  }, [toast])
+
+  const quitarItemCompra = useCallback((index) => {
+    setNuevaCompraForm(prev => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== index)
+    }))
+  }, [])
+
+  const calcularTotalesNuevaCompra = (items) => {
+    let subtotal = 0
+    items.forEach(item => {
+      subtotal += (Number(item.cantidad) || 1) * (Number(item.precio_unitario) || 0)
+    })
+    const iva = subtotal * 0.15
+    return { subtotal, iva, total: subtotal + iva }
+  }
+
+  const guardarNuevaCompra = async () => {
+    const { proveedor, id_tipo_pago, id_sucursal, items } = nuevaCompraForm
+
+    if (!proveedor.trim()) {
+      setNuevaCompraError('El proveedor es obligatorio.')
+      return
+    }
+    if (!id_tipo_pago) {
+      setNuevaCompraError('Debe seleccionar un tipo de pago.')
+      return
+    }
+    if (!id_sucursal) {
+      setNuevaCompraError('Debe seleccionar una sucursal.')
+      return
+    }
+    if (!items.length) {
+      setNuevaCompraError('Debe agregar al menos un producto o componente.')
+      return
+    }
+
+    setNuevaCompraGuardando(true)
+    setNuevaCompraError('')
+
+    try {
+      await crearCompraConDetalle(
+        { proveedor, id_tipo_pago: Number(id_tipo_pago), id_sucursal: Number(id_sucursal) },
+        items
+      )
+      toast.exito('Compra registrada correctamente.')
+      cerrarNuevaCompra()
+      recargar()
+    } catch (err) {
+      setNuevaCompraError(mensajeError(err, 'No se pudo registrar la compra.'))
+      toast.error(mensajeError(err, 'No se pudo registrar la compra.'))
+    } finally {
+      setNuevaCompraGuardando(false)
+    }
+  }
+
+  // ========== RECEPCIÓN DE COMPRA ==========
+
+  const abrirRecibirCompra = useCallback((compra) => {
+    setCompraParaRecibir(compra)
+    setRecibirAbierto(true)
+  }, [])
+
+  const cerrarRecibirCompra = useCallback(() => {
+    setRecibirAbierto(false)
+    setCompraParaRecibir(null)
+  }, [])
+
+  const ejecutarRecibirCompra = async () => {
+    if (!compraParaRecibir) return
+    setRecibiendo(true)
+    try {
+      await recibirCompra(compraParaRecibir.id_compra)
+      toast.exito('Compra marcada como recibida. Stock actualizado.')
+      cerrarRecibirCompra()
+      cerrarDetalleCompra()
+      recargar()
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudo recibir la compra.'))
+    } finally {
+      setRecibiendo(false)
+    }
+  }
+
+  // Helper para obtener nombre de producto/componente en nueva compra
+  const getItemNombre = (item) => {
+    if (item.id_prod) {
+      const p = productos.find(x => x.id_producto === item.id_prod)
+      return p ? `${p.nombre_prod} (${p.codigo_serial || 'Sin serial'})` : `Producto #${item.id_prod}`
+    }
+    if (item.id_componente) {
+      const c = componentes.find(x => x.id_componente === item.id_componente)
+      return c ? `${c.nombre_componente} (${c.codigo_serial || 'Sin serial'})` : `Componente #${item.id_componente}`
+    }
+    return '—'
+  }
+
   if (cargando) {
     return (
       <section className="modulo">
@@ -174,6 +347,11 @@ export default function AdminComprasPage() {
     )
   }
 
+  // Calcular totales de la nueva compra para el resumen
+  const totalesNuevaCompra = nuevaCompraForm.items.length > 0
+    ? calcularTotalesNuevaCompra(nuevaCompraForm.items)
+    : { subtotal: 0, iva: 0, total: 0 }
+
   return (
     <section className="modulo">
       <header className="modulo__encabezado">
@@ -181,9 +359,14 @@ export default function AdminComprasPage() {
           <p className="modulo__grupo">Compras</p>
           <h1 className="modulo__titulo">Compras</h1>
           <p className="modulo__descripcion">
-            Consulta de adquisiciones, detalle y abonos a compras a crédito.
+            Registro de compras a proveedores, recepción de productos y abonos.
           </p>
         </div>
+        {esAdmin && (
+          <button type="button" className="btn btn--primario" onClick={abrirNuevaCompra}>
+            + Nueva compra
+          </button>
+        )}
       </header>
 
       <div className="filtros-compras" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1rem' }}>
@@ -238,8 +421,10 @@ export default function AdminComprasPage() {
             <tbody>
               {compras.map((c) => {
                 const estado = estadoCompra(c)
+                const esRecibida = c.recibida === true
+                const esCancelada = c.cancelada === true
                 return (
-                  <tr key={c.id_compra} className={c.cancelada ? 'fila--inactiva' : ''}>
+                  <tr key={c.id_compra} className={esCancelada ? 'fila--inactiva' : ''}>
                     <td data-label="N° Factura" className="td-principal">
                       <strong>{c.num_factura || '—'}</strong>
                     </td>
@@ -261,11 +446,21 @@ export default function AdminComprasPage() {
                           type="button"
                           className="btn btn--texto btn--sm"
                           onClick={() => abrirDetalleCompra(c)}
-                          disabled={detalleAbierto || cancelarAbierto}
+                          disabled={detalleAbierto || cancelarAbierto || recibirAbierto}
                         >
                           Ver detalle
                         </button>
-                        {!c.cancelada && (
+                        {!esCancelada && !esRecibida && (
+                          <button
+                            type="button"
+                            className="btn btn--texto btn--sm"
+                            onClick={() => abrirRecibirCompra(c)}
+                            disabled={detalleAbierto || cancelarAbierto || recibirAbierto}
+                          >
+                            Marcar como recibida
+                          </button>
+                        )}
+                        {!esCancelada && (
                           <button
                             type="button"
                             className="btn btn--texto btn--texto-peligro btn--sm"
@@ -273,7 +468,7 @@ export default function AdminComprasPage() {
                               setCompraParaCancelar(c)
                               setCancelarAbierto(true)
                             }}
-                            disabled={detalleAbierto || cancelarAbierto}
+                            disabled={detalleAbierto || cancelarAbierto || recibirAbierto}
                           >
                             Cancelar
                           </button>
@@ -343,8 +538,14 @@ export default function AdminComprasPage() {
                     Estado
                   </p>
                   <p>
-                    {compraSeleccionada.cancelada ? 'Cancelada' : 'Activa'}
+                    {compraSeleccionada.cancelada ? 'Cancelada' : 
+                     compraSeleccionada.recibida ? 'Recibida' : 'Pendiente'}
                   </p>
+                  {compraSeleccionada.recibida && compraSeleccionada.fecha_recepcion && (
+                    <p style={{ fontSize: '0.85rem', color: 'var(--gris-500)', marginTop: '0.25rem' }}>
+                      Recibida: {new Date(compraSeleccionada.fecha_recepcion).toLocaleDateString('es-NI', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -467,6 +668,33 @@ export default function AdminComprasPage() {
                 <span>Esta compra está cancelada. No se pueden registrar abonos.</span>
               </div>
             )}
+
+            {/* Botón para marcar como recibida */}
+            {!compraSeleccionada.cancelada && !compraSeleccionada.recibida && (
+              <div className="campo" style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--gris-200)' }}>
+                <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.75rem' }}>
+                  Recepción de productos
+                </p>
+                <p style={{ color: 'var(--gris-600)', marginBottom: '0.75rem' }}>
+                  Al confirmar la recepción, se actualizará el stock de los productos y componentes
+                  y la compra se marcará como recibida. Esta acción no se puede deshacer.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn--primario"
+                  onClick={() => abrirRecibirCompra(compraSeleccionada)}
+                  disabled={recibirAbierto}
+                >
+                  Marcar como recibida
+                </button>
+              </div>
+            )}
+
+            {compraSeleccionada.recibida && (
+              <div className="alerta alerta--aviso" role="alert" style={{ marginTop: '1rem' }}>
+                <span>✅ Esta compra ya fue recibida. El stock fue actualizado.</span>
+              </div>
+            )}
           </>
         )}
       </Modal>
@@ -509,6 +737,256 @@ export default function AdminComprasPage() {
           </button>
         </div>
       </Modal>
+
+      {/* Modal: Nueva compra */}
+      <Modal
+        abierto={nuevaCompraAbierta}
+        titulo="Registrar nueva compra"
+        onCerrar={cerrarNuevaCompra}
+        ancho="xl"
+        cerrarFuera={false}
+        bloqueado={nuevaCompraGuardando}
+      >
+        <form onSubmit={(e) => { e.preventDefault(); guardarNuevaCompra() }}>
+          <div className="campo" style={{ marginBottom: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+              <div className="campo col-completa">
+                <label className="campo__etiqueta">
+                  Proveedor <span className="campo__requerido">*</span>
+                </label>
+                <input
+                  className="input"
+                  type="text"
+                  value={nuevaCompraForm.proveedor}
+                  onChange={(e) => setNuevaCompraForm({ ...nuevaCompraForm, proveedor: e.target.value })}
+                  required
+                  placeholder="Nombre del proveedor"
+                />
+              </div>
+              <div className="campo">
+                <label className="campo__etiqueta">
+                  Tipo de pago <span className="campo__requerido">*</span>
+                </label>
+                <select
+                  className="input"
+                  value={nuevaCompraForm.id_tipo_pago}
+                  onChange={(e) => setNuevaCompraForm({ ...nuevaCompraForm, id_tipo_pago: e.target.value })}
+                  required
+                >
+                  <option value="">Seleccione</option>
+                  {tiposPago.map((t) => (
+                    <option key={t.id_tipo_pago} value={t.id_tipo_pago}>{t.nombre}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="campo">
+                <label className="campo__etiqueta">
+                  Sucursal <span className="campo__requerido">*</span>
+                </label>
+                <select
+                  className="input"
+                  value={nuevaCompraForm.id_sucursal}
+                  onChange={(e) => setNuevaCompraForm({ ...nuevaCompraForm, id_sucursal: e.target.value })}
+                  required
+                >
+                  <option value="">Seleccione</option>
+                  {sucursales.filter(s => s.estado).map((s) => (
+                    <option key={s.id_sucursal} value={s.id_sucursal}>{s.nombre_sucursal}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="campo">
+            <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>
+              Productos y componentes
+            </p>
+            
+            {/* Agregar producto */}
+            <div style={{ marginBottom: '1rem' }}>
+              <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>Agregar producto</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: '0.5rem', alignItems: 'end' }}>
+                <div className="campo">
+                  <label className="campo__etiqueta">Producto</label>
+                  <select
+                    className="input"
+                    onChange={(e) => {
+                      const id = e.target.value
+                      if (id) {
+                        const prod = productos.find(p => p.id_producto === Number(id))
+                        if (prod) agregarItemCompra('producto', Number(id), 1, prod.precio_compra || prod.precio_venta || 0)
+                        e.target.value = ''
+                      }
+                    }}
+                  >
+                    <option value="">Seleccione un producto</option>
+                    {productos.filter(p => p.estado).map((p) => (
+                      <option key={p.id_producto} value={p.id_producto}>
+                        {p.nombre_prod} - {formatoMoneda(p.precio_compra || p.precio_venta)} (Stock: {p.stock})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Agregar componente */}
+            <div style={{ marginBottom: '1rem' }}>
+              <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>Agregar componente</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: '0.5rem', alignItems: 'end' }}>
+                <div className="campo">
+                  <label className="campo__etiqueta">Componente</label>
+                  <select
+                    className="input"
+                    onChange={(e) => {
+                      const id = e.target.value
+                      if (id) {
+                        const comp = componentes.find(c => c.id_componente === Number(id))
+                        if (comp) agregarItemCompra('componente', Number(id), 1, comp.precio_compra || comp.precio_venta || 0)
+                        e.target.value = ''
+                      }
+                    }}
+                  >
+                    <option value="">Seleccione un componente</option>
+                    {componentes.filter(c => c.estado && !c.id_prod_pre).map((c) => (
+                      <option key={c.id_componente} value={c.id_componente}>
+                        {c.nombre_componente} - {formatoMoneda(c.precio_compra || c.precio_venta)} (Stock: {c.stock})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Items agregados */}
+            {nuevaCompraForm.items.length > 0 && (
+              <div className="campo">
+                <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>
+                  Items de la compra ({nuevaCompraForm.items.length})
+                </p>
+                <table className="tabla" style={{ width: '100%' }}>
+                  <thead>
+                    <tr>
+                      <th scope="col">Producto / Componente</th>
+                      <th scope="col" className="num">Cantidad</th>
+                      <th scope="col" className="num">Precio unit. (C$)</th>
+                      <th scope="col" className="num">Subtotal (C$)</th>
+                      <th scope="col">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {nuevaCompraForm.items.map((item, index) => (
+                      <tr key={index}>
+                        <td data-label="Producto / Componente">{getItemNombre(item)}</td>
+                        <td data-label="Cantidad" className="num">
+                          <input
+                            type="number"
+                            min="1"
+                            className="input"
+                            style={{ width: '80px' }}
+                            value={item.cantidad}
+                            onChange={(e) => {
+                              const nuevaCantidad = Math.max(1, Number(e.target.value) || 1)
+                              setNuevaCompraForm(prev => ({
+                                ...prev,
+                                items: prev.items.map((it, i) => i === index ? { ...it, cantidad: nuevaCantidad } : it)
+                              }))
+                            }}
+                          />
+                        </td>
+                        <td data-label="Precio unit." className="num">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            className="input"
+                            style={{ width: '120px' }}
+                            value={item.precio_unitario}
+                            onChange={(e) => {
+                              const nuevoPrecio = Math.max(0, Number(e.target.value) || 0)
+                              setNuevaCompraForm(prev => ({
+                                ...prev,
+                                items: prev.items.map((it, i) => i === index ? { ...it, precio_unitario: nuevoPrecio } : it)
+                              }))
+                            }}
+                          />
+                        </td>
+                        <td data-label="Subtotal" className="num">
+                          {formatoMoneda((Number(item.cantidad) || 1) * (Number(item.precio_unitario) || 0))}
+                        </td>
+                        <td data-label="Acción">
+                          <button
+                            type="button"
+                            className="btn btn--texto btn--texto-peligro btn--sm"
+                            onClick={() => quitarItemCompra(index)}
+                          >
+                            Quitar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {nuevaCompraForm.items.length === 0 && (
+              <p style={{ color: 'var(--gris-500)', fontStyle: 'italic', textAlign: 'center', padding: '1rem' }}>
+                Agregue productos o componentes usando los selectores de arriba.
+              </p>
+            )}
+
+            {/* Resumen de totales */}
+            {nuevaCompraForm.items.length > 0 && (
+              <div style={{ marginTop: '1rem', padding: '1rem', background: 'var(--gris-100)', borderRadius: 'var(--radio)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+                  <div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Subtotal</p>
+                    <p style={{ fontWeight: '600' }}>{formatoMoneda(totalesNuevaCompra.subtotal)}</p>
+                  </div>
+                  <div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>IVA (15%)</p>
+                    <p style={{ fontWeight: '600' }}>{formatoMoneda(totalesNuevaCompra.iva)}</p>
+                  </div>
+                  <div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Total</p>
+                    <p style={{ fontWeight: '700', color: 'var(--azul)', fontSize: '1.1rem' }}>{formatoMoneda(totalesNuevaCompra.total)}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </div>
+
+            {nuevaCompraError && (
+              <div className="alerta alerta--error" role="alert" style={{ marginTop: '1rem' }}>
+                <span>{nuevaCompraError}</span>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <button type="button" className="btn btn--secundario" onClick={cerrarNuevaCompra} disabled={nuevaCompraGuardando}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn--primario" disabled={nuevaCompraGuardando || nuevaCompraForm.items.length === 0}>
+                {nuevaCompraGuardando ? 'Guardando…' : 'Guardar compra'}
+              </button>
+            </div>
+        </form>
+      </Modal>
+
+      {/* Modal: Confirmar recepción de compra */}
+      <ConfirmModal
+        abierto={recibirAbierto}
+        titulo="Confirmar recepción de compra"
+        mensaje={`¿Confirma la recepción de la compra «{compraParaRecibir?.num_factura || ''}»? Se actualizará el stock de {compraParaRecibir?.det_compras?.length || 0} producto(s)/componente(s). Esta acción no se puede deshacer.`}
+        textoConfirmar="Recibir"
+        peligro={false}
+        procesando={recibiendo}
+        onConfirmar={ejecutarRecibirCompra}
+        onCancelar={cerrarRecibirCompra}
+      />
     </section>
   )
 }

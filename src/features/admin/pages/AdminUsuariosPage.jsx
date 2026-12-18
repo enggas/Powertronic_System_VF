@@ -6,6 +6,7 @@ import ConfirmModal from '../components/ConfirmModal'
 import {
   listarUsuarios,
   guardarUsuario,
+  crearUsuarioConAuth,
   cambiarEstadoUsuario,
   listarRoles,
   listarSucursales,
@@ -29,6 +30,8 @@ export default function AdminUsuariosPage() {
   const [form, setForm] = useState({
     nombre: '',
     apellidos: '',
+    email: '',
+    password: '',
     id_rol: '',
     id_sucursal: '',
     telefono: '',
@@ -74,6 +77,8 @@ export default function AdminUsuariosPage() {
     setForm({
       nombre: '',
       apellidos: '',
+      email: '',
+      password: '',
       id_rol: '',
       id_sucursal: '',
       telefono: '',
@@ -92,6 +97,8 @@ export default function AdminUsuariosPage() {
     setForm({
       nombre: usuario.nombre || '',
       apellidos: usuario.apellidos || '',
+      email: '',
+      password: '',
       id_rol: usuario.roles?.id_rol ?? '',
       id_sucursal: usuario.id_sucursal ?? '',
       telefono: usuario.telefono || '',
@@ -121,6 +128,29 @@ export default function AdminUsuariosPage() {
       return
     }
 
+    const esNuevo = !editandoId
+
+    // Validaciones para nuevo usuario
+    if (esNuevo) {
+      if (!form.email.trim()) {
+        setError('El correo electrónico es obligatorio.')
+        return
+      }
+      if (!form.password.trim()) {
+        setError('La contraseña es obligatoria.')
+        return
+      }
+      if (form.password.length < 6) {
+        setError('La contraseña debe tener al menos 6 caracteres.')
+        return
+      }
+      // Validar formato de email básico
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+        setError('El correo electrónico no tiene un formato válido.')
+        return
+      }
+    }
+
     // Si el rol es Administrador, no se asigna sucursal
     const rolSeleccionado = roles.find((r) => r.id_rol === Number(form.id_rol))
     const esAdminRol = rolSeleccionado?.nombre === 'Administrador'
@@ -138,8 +168,13 @@ export default function AdminUsuariosPage() {
     setGuardando(true)
     setError('')
     try {
-      await guardarUsuario(datos, editandoId || null)
-      toast.exito(editandoId ? 'Usuario actualizado correctamente.' : 'Usuario registrado correctamente.')
+      if (esNuevo) {
+        await crearUsuarioConAuth(datos)
+        toast.exito('Usuario registrado correctamente.')
+      } else {
+        await guardarUsuario(datos, editandoId)
+        toast.exito('Usuario actualizado correctamente.')
+      }
       cerrarFormulario()
       recargar()
     } catch (err) {
@@ -375,6 +410,42 @@ export default function AdminUsuariosPage() {
                 required
               />
             </div>
+
+            {!editandoId && (
+              <>
+                <div className="campo col-completa">
+                  <label className="campo__etiqueta">
+                    Correo electrónico <span className="campo__requerido">*</span>
+                  </label>
+                  <input
+                    className="input"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    required
+                    placeholder="usuario@ejemplo.com"
+                    autoComplete="email"
+                  />
+                </div>
+                <div className="campo col-completa">
+                  <label className="campo__etiqueta">
+                    Contraseña <span className="campo__requerido">*</span>
+                  </label>
+                  <input
+                    className="input"
+                    type="password"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    required
+                    minLength={6}
+                    placeholder="Mínimo 6 caracteres"
+                    autoComplete="new-password"
+                  />
+                  <p className="campo__ayuda">Mínimo 6 caracteres. El usuario podrá cambiarla después.</p>
+                </div>
+              </>
+            )}
+
             <div className="campo col-completa">
               <label className="campo__etiqueta">Rol <span className="campo__requerido">*</span></label>
               <select

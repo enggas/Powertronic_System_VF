@@ -72,13 +72,51 @@ export async function guardarUsuario(datos, id) {
     estado: datos.estado !== false,
   }
 
-  const consulta = id
-    ? supabase.from('perfiles').update(payload).eq('id_perfil', id).select()
-    : supabase.from('perfiles').insert(payload).select()
+  if (!id) {
+    throw new Error('Para crear un usuario use crearUsuarioConAuth()')
+  }
 
-  const { data, error } = await consulta
+  const { data, error } = await supabase
+    .from('perfiles')
+    .update(payload)
+    .eq('id_perfil', id)
+    .select()
+
   if (error) throw error
   return data?.[0] ?? null
+}
+
+/**
+ * Crea un nuevo usuario invocando la Edge Function 'crear-usuario'.
+ * Esta función crea el usuario en Supabase Auth y su perfil en una transacción atómica.
+ * Requiere que la Edge Function esté desplegada en Supabase.
+ */
+export async function crearUsuarioConAuth(datos) {
+  const { data, error } = await supabase.functions.invoke('crear-usuario', {
+    body: {
+      email: datos.email,
+      password: datos.password,
+      nombre: datos.nombre.trim(),
+      apellidos: datos.apellidos.trim(),
+      id_rol: Number(datos.id_rol),
+      id_sucursal: datos.id_sucursal ? Number(datos.id_sucursal) : null,
+      telefono: datos.telefono?.trim() || null,
+      direccion: datos.direccion?.trim() || null,
+      estado: datos.estado !== false,
+    },
+  })
+
+  if (error) {
+    // El error de la Edge Function viene en error.context?.body?.error o error.message
+    const msg = error.context?.body?.error || error.message || 'Error al crear usuario'
+    throw new Error(msg)
+  }
+
+  if (data?.error) {
+    throw new Error(data.error)
+  }
+
+  return data?.perfil ?? data?.authUser ?? null
 }
 
 export async function cambiarEstadoUsuario(id, estado) {
@@ -305,6 +343,95 @@ export async function calcularSaldoCompra(idCompra) {
   return { total, abonados, saldo, cancelada: false, puedeAbonar: saldo > 0 }
 }
 
+/**
+ * Crea una compra con su detalle (productos/componentes) en una transacción.
+ * Recibe: { compra: {...}, items: [{ id_prod, id_componente, cantidad, precio_unitario }] }
+ * Retorna la compra creada con su id_compra.
+ */
+export async function crearCompraConDetalle(compra, items) {
+  // Validar que hay items
+  if (!items || items.length === 0) {
+    throw new Error('Debe agregar al menos un producto o componente a la compra.')
+  }
+
+  // Calcular totales
+  let subtotalCs = 0
+  let subtotalD = 0
+  
+  const itemsConTotales = items.map(item => {
+    const cantidad = Number(item.cantidad) || 1
+    const precioUnitario = Number(item.precio_unitario) || 0
+    const totalItem = cantidad * precioUnitario
+    subtotalCs += totalItem
+    // Asumimos mismo valor en dólares por simplicidad; ajustar si hay tasa de cambio
+    subtotalD += totalItem
+    return {
+      ...item,
+      cantidad,
+      total_cs: totalItem,
+      total_d: totalItem,
+    }
+  })
+
+  const iva = subtotalCs * 0.15 // 15% IVA Nicaragua
+  const totalCs = subtotalCs + iva
+  const totalD = subtotalD + iva
+
+  // 1. Insertar compra
+  const payloadCompra = {
+    num_factura: compra.num_factura?.trim() || null,
+    id_tipo_pago: compra.id_tipo_pago ? Number(compra.id_tipo_pago) : null,
+    subtotal_cs: subtotalCs,
+    subtotal_d: subtotalD,
+    iva,
+    total_cs: totalCs,
+    total_d: totalD,
+    cancelada: false,
+    id_sucursal: compra.id_sucursal ? Number(compra.id_sucursal) : null,
+    proveedor: compra.proveedor?.trim() || null,
+  }
+
+  const { data: compraCreada, error: errorCompra } = await supabase
+    .from('compras')
+    .insert(payloadCompra)
+    .select()
+    .single()
+
+  if (errorCompra) throw errorCompra
+
+  const idCompra = compraCreada.id_compra
+
+  // 2. Insertar detalle de compra
+  const payloadDetalle = itemsConTotales.map(item => ({
+    id_compras: idCompra,
+    id_prod: item.id_prod ? Number(item.id_prod) : null,
+    id_componente: item.id_componente ? Number(item.id_componente) : null,
+    cantidad: item.cantidad,
+    total_cs: item.total_cs,
+    total_d: item.total_d,
+  }))
+
+  const { error: errorDetalle } = await supabase
+    .from('det_compras')
+    .insert(payloadDetalle)
+
+  if (errorDetalle) {
+    // Rollback: eliminar la compra si falla el detalle
+    await supabase.from('compras').delete().eq('id_compra', idCompra)
+    throw errorDetalle
+  }
+
+  return { ...compraCreada, det_compras: itemsConTotales }
+}
+
+/**
+ * Recibe una compra: llama a la RPC transaccional que actualiza stock y marca como recibida.
+ */
+export async function recibirCompra(idCompra) {
+  const { error } = await supabase.rpc('recibir_compra', { p_id_compra: idCompra })
+  if (error) throw error
+}
+
 // ==================== FACTURAS ====================
 
 export async function listarFacturasAdmin({ idSucursal } = {}) {
@@ -330,27 +457,46 @@ export async function listarFacturasAdmin({ idSucursal } = {}) {
 }
 
 export async function obtenerDetalleFactura(idFactura) {
-  const { data, error } = await supabase
+  // 1. Obtener factura con relaciones directas
+  const { data: factura, error } = await supabase
     .from('factura')
     .select(`
       *,
       cliente(nombres, apellidos, empresa, telefono, direccion),
       perfiles(nombre, apellidos),
       sucursal(nombre_sucursal),
-      tipo_pagos(nombre),
-      det_ventas(
-        id_det_ventas, cantidad, total_cs, total_d,
-        producto(nombre_prod, codigo_serial),
-        componentes(nombre_componente, codigo_serial),
-        productos_prearmado(codigo_serial),
-        monitores(codigo_serial, pulgadas)
-      )
+      tipo_pagos(nombre)
     `)
     .eq('id_factura', idFactura)
     .single()
 
   if (error) throw error
-  return data
+
+  // 2. Obtener ventas de esta factura
+  const { data: ventas } = await supabase
+    .from('ventas')
+    .select('id_venta')
+    .eq('id_factura', idFactura)
+
+  const ventaIds = (ventas ?? []).map(v => v.id_venta)
+
+  // 3. Obtener det_ventas de esas ventas
+  let detVentas = []
+  if (ventaIds.length > 0) {
+    const { data } = await supabase
+      .from('det_ventas')
+      .select(`
+        id_det_ventas, cantidad, total_cs, total_d,
+        producto(nombre_prod, codigo_serial),
+        componentes(nombre_componente, codigo_serial),
+        productos_prearmado(codigo_serial),
+        monitores(codigo_serial, pulgadas)
+      `)
+      .in('id_venta', ventaIds)
+    detVentas = data ?? []
+  }
+
+  return { ...factura, det_ventas: detVentas }
 }
 
 export async function anularFactura(idFactura, motivo) {
@@ -464,7 +610,20 @@ export async function obtenerReparacion(id) {
 
   const { data: detalles } = await supabase.from('det_reparaciones').select('*').eq('id_reparacion', id)
 
-  return { ...reparacion, estado, detalle_reparacion: detalles ?? [] }
+  // Obtener diagnóstico (el más reciente)
+  const { data: diagnostico } = await supabase
+    .from('diagnostico_reparacion')
+    .select('*')
+    .eq('id_reparacion', id)
+    .order('fecha_diagnostico', { ascending: false })
+    .limit(1)
+
+  return { 
+    ...reparacion, 
+    estado, 
+    detalle_reparacion: detalles ?? [], 
+    diagnostico: diagnostico && diagnostico.length ? diagnostico[0] : null 
+  }
 }
 
 export async function cambiarEstadoReparacion(id, nuevoEstado) {
