@@ -102,6 +102,11 @@ export default function TecnicoOrdenDetallePage() {
   const cambiarEstado = (estado) => {
     if (!puedeCambiarEstado) return
     if (adminSoloCancelar && estado !== 'cancelado') return
+    // Impedir entregar una orden ya entregada
+    if (estado === 'entregado' && orden?.estado === 'entregado') {
+      setError('Esta orden ya fue entregada previamente.')
+      return
+    }
     setGuardando(true)
     actualizarEstado(idReparacion, estado)
       .then(() => {
@@ -180,6 +185,18 @@ export default function TecnicoOrdenDetallePage() {
         recargar()
       })
       .catch((e) => setError(mensajeError(e, 'No se pudo cancelar la orden.')))
+  }
+
+  const confirmarEntrega = () => {
+    if (!window.confirm('¿Confirmar la entrega del equipo al cliente? Esta acción registrará la fecha y hora de entrega y no se puede deshacer.')) return
+    setGuardando(true)
+    actualizarEstado(idReparacion, 'entregado')
+      .then(() => {
+        toast.exito('Equipo entregado. Fecha de entrega registrada.')
+        recargar()
+      })
+      .catch((e) => setError(mensajeError(e, 'No se pudo registrar la entrega.')))
+      .finally(() => setGuardando(false))
   }
 
   const reactivarOrdenPage = () => {
@@ -319,6 +336,14 @@ export default function TecnicoOrdenDetallePage() {
           <p>Fecha entrega</p>
           <strong>{fechaEntrega}</strong>
         </article>
+        <article className="tarjeta orden-dato">
+          <p>Cliente</p>
+          <strong>
+            {orden.cliente
+              ? `${orden.cliente.nombres} ${orden.cliente.apellidos || ''}${orden.cliente.empresa ? ` (${orden.cliente.empresa})` : ''}`
+              : '—'}
+          </strong>
+        </article>
       </div>
 
       <div className="orden-bloques">
@@ -343,6 +368,16 @@ export default function TecnicoOrdenDetallePage() {
             >
               <Icono nombre="diagnostico" tamano={16} /> Registrar diagnóstico
             </button>
+            {orden.estado === 'completado' && orden.estado !== 'entregado' && puedeCambiarEstado ? (
+              <button
+                type="button"
+                className="btn btn--primario btn--sm"
+                onClick={() => confirmarEntrega()}
+                disabled={guardando || orden.estado === 'entregado' || !puedeCambiarEstado}
+              >
+                <Icono nombre="entrega" tamano={16} /> Entregar equipo
+              </button>
+            ) : null}
             {orden.estado === 'completado' || orden.estado === 'entregado' ? (
               <button
                 type="button"
@@ -383,9 +418,9 @@ export default function TecnicoOrdenDetallePage() {
               const noPermitido =
                 orden.estado === 'entregado' ||
                 orden.estado === 'cancelado' ||
-                clave === 'entregado' ||
                 !puedeCambiarEstado ||
-                (adminSoloCancelar && clave !== 'cancelado')
+                (adminSoloCancelar && clave !== 'cancelado') ||
+                (clave === 'entregado' && orden.estado !== 'completado')
               return (
                 <button
                   key={clave}

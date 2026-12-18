@@ -58,7 +58,7 @@ function estadoDeBooleans(e) {
 export async function listarOrdenes({ estado, busqueda, idTecnico, soloDisponibles } = {}) {
   const { data: reparaciones, error } = await supabase
     .from('reparaciones')
-    .select('*')
+    .select('*, cliente(nombres, apellidos, empresa)')
     .order('fecha_orden', { ascending: false })
 
   if (error) throw error
@@ -72,6 +72,7 @@ export async function listarOrdenes({ estado, busqueda, idTecnico, soloDisponibl
 
   let resultado = (reparaciones ?? []).map((r) => ({
     ...r,
+    cliente: r.cliente ?? null,
     estado: mapaEstado[r.id_reparacion] ?? 'pendiente',
   }))
 
@@ -106,7 +107,7 @@ export async function listarOrdenes({ estado, busqueda, idTecnico, soloDisponibl
 export async function obtenerOrden(id) {
   const { data: reparacion, error } = await supabase
     .from('reparaciones')
-    .select('*')
+    .select('*, cliente(nombres, apellidos, empresa)')
     .eq('id_reparacion', id)
     .single()
 
@@ -141,14 +142,14 @@ export async function obtenerOrden(id) {
   }
 }
 
-export async function crearOrden() {
+export async function crearOrden(idCliente = null) {
   const { data, error } = await supabase
     .from('reparaciones')
     .insert([
       {
         id_factura: null,
         id_tecnico: null,
-        id_cliente: null,
+        id_cliente: idCliente,
         costo_cs: 0,
         costo_d: 0,
         fecha_orden: new Date().toISOString(),
@@ -195,9 +196,14 @@ export async function actualizarEstado(id, nuevoEstado) {
 
   const { data: existente } = await supabase
     .from('estado_reparacion')
-    .select('id_estado_reparacion')
+    .select('id_estado_reparacion, entregado')
     .eq('id_reparacion', id)
     .limit(1)
+
+  // Impedir volver a marcar como entregada una orden que ya fue entregada
+  if (nuevoEstado === 'entregado' && existente && existente.length > 0 && existente[0].entregado === true) {
+    throw new Error('Esta orden ya fue entregada previamente.')
+  }
 
   if (existente && existente.length > 0) {
     await supabase
