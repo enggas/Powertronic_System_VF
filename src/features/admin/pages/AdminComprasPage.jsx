@@ -10,6 +10,8 @@ import {
   calcularSaldoCompra,
   listarSucursales,
   listarCatalogo,
+  listarProductosAdmin,
+  listarComponentesAdmin,
   crearCompraConDetalle,
   recibirCompra,
 } from '../services/adminService'
@@ -66,8 +68,8 @@ export default function AdminComprasPage() {
       const [sucursalesData, tiposPagoData, productosData, componentesData] = await Promise.all([
         listarSucursales(),
         listarCatalogo('tiposPago'),
-        listarCatalogo('productos'),
-        listarCatalogo('componentes'),
+        listarProductosAdmin({ idSucursal: sucursalSeleccionada || undefined }),
+        listarComponentesAdmin({ idSucursal: sucursalSeleccionada || undefined }),
       ])
       setSucursales(sucursalesData)
       setTiposPago(tiposPagoData)
