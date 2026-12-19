@@ -1,10 +1,9 @@
 import { TIPOS_PIEZA, tipoDePieza } from '../../unidades/utils/componentes'
+import { etiquetaEstadoUnidad } from '../../unidades/utils/estados'
 import { PUERTOS_MONITOR } from '../utils/constantes'
 import { componentesActivos, detectarTipo } from '../utils/mapeos'
 import { formatoFecha, formatoMoneda } from '../utils/formato'
 import { etiquetaTipo } from '../utils/etiquetas'
-
-const ESTADOS = { disponible: 'Disponible', vendida: 'Vendida', reparacion: 'En reparación', baja: 'Baja' }
 
 function Dato({ etiqueta, valor }) {
   return (
@@ -123,7 +122,7 @@ export default function ProductoDetalle({ producto, esAdmin, onEditar }) {
           {unidades.map((u, i) => (
             <details key={u[campoId]} className="detalle-seccion">
               <summary>
-                <strong>#{i + 1}</strong> · {u.codigo_serial || 'Sin serial'} · {ESTADOS[u.estado]} ·{' '}
+                <strong>#{i + 1}</strong> · {u.codigo_serial || 'Sin serial'} · {etiquetaEstadoUnidad(u.estado)} ·{' '}
                 {formatoMoneda(precioUnidad(u))}
               </summary>
               {esMonitor ? <Monitor unidad={u} /> : <Equipo unidad={u} />}

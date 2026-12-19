@@ -7,7 +7,7 @@ import { copiarFichaMonitor, guardarMonitor, obtenerPuertos } from '../services/
 
 const numero = (v) => (v === '' ? null : Number(v))
 
-export default function MonitorForm({ monitor, onCancelar, onGuardado }) {
+export default function MonitorForm({ monitor, onCancelar, onGuardado, soloLectura = false }) {
   const toast = useToast()
   const [form, setForm] = useState({
     codigo_serial: monitor.codigo_serial ?? '',
@@ -56,7 +56,7 @@ export default function MonitorForm({ monitor, onCancelar, onGuardado }) {
 
   return (
     <form className="form-producto" onSubmit={guardar}>
-      <fieldset className="seccion" disabled={guardando}>
+      <fieldset className="seccion" disabled={guardando || soloLectura}>
         <legend>Esta unidad</legend>
         <div className="grid grid--2">
           <Campo id="mon-codigo_serial" etiqueta="Código serial">
@@ -71,7 +71,7 @@ export default function MonitorForm({ monitor, onCancelar, onGuardado }) {
         </div>
       </fieldset>
 
-      <fieldset className="seccion" disabled={guardando}>
+      <fieldset className="seccion" disabled={guardando || soloLectura}>
         <legend>Ficha técnica</legend>
         <div className="grid grid--2">
           <Campo id="mon-pulgadas" etiqueta="Pulgadas">
@@ -104,18 +104,22 @@ export default function MonitorForm({ monitor, onCancelar, onGuardado }) {
         )}
       </fieldset>
 
-      <label className="interruptor">
-        <input type="checkbox" checked={copiar} onChange={(e) => setCopiar(e.target.checked)} />
-        <span>Reemplazar la ficha técnica de los demás monitores disponibles de este modelo</span>
-      </label>
+      {!soloLectura && (
+        <label className="interruptor">
+          <input type="checkbox" checked={copiar} onChange={(e) => setCopiar(e.target.checked)} />
+          <span>Reemplazar la ficha técnica de los demás monitores disponibles de este modelo</span>
+        </label>
+      )}
 
       <div className="form-pie">
         <button type="button" className="btn btn--secundario" onClick={onCancelar} disabled={guardando}>
-          Cancelar
+          {soloLectura ? 'Cerrar' : 'Cancelar'}
         </button>
-        <button type="submit" className="btn btn--primario" disabled={guardando || puertos === null}>
-          {guardando ? 'Guardando…' : 'Guardar monitor'}
-        </button>
+        {!soloLectura && (
+          <button type="submit" className="btn btn--primario" disabled={guardando || puertos === null}>
+            {guardando ? 'Guardando…' : 'Guardar monitor'}
+          </button>
+        )}
       </div>
     </form>
   )

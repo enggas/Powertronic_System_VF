@@ -4,7 +4,7 @@ import ConfirmModal from '../../admin/components/ConfirmModal'
 import { useToast } from '../../admin/hooks/useToast'
 import { useSesion } from '../../auth/hooks/useSession'
 import ProductoFiltros from '../components/ProductoFiltros'
-import ProductosTabla from '../components/ProductosTabla'
+import ProductosGrid from '../components/ProductosGrid'
 import ProductoForm from '../components/ProductoForm'
 import ProductoDetalle from '../components/ProductoDetalle'
 import { useProductos } from '../hooks/useProductos'
@@ -172,7 +172,7 @@ export default function ProductosPage() {
     )
   } else {
     contenido = (
-      <ProductosTabla
+      <ProductosGrid
         productos={filtrados}
         esAdmin={esAdmin}
         cargandoId={cargandoId}
@@ -209,6 +209,7 @@ export default function ProductosPage() {
         onCambiar={setFiltro}
         onLimpiar={limpiarFiltros}
         categorias={catalogos.categorias}
+        sucursales={catalogos.sucursales}
         total={productos.length}
         mostrados={filtrados.length}
       />

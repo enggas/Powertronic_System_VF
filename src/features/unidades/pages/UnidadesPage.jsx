@@ -7,10 +7,10 @@ import { mensajeError } from '../../productos/utils/errores'
 import { formatoMoneda } from '../../productos/utils/formato'
 import EquipoForm from '../components/EquipoForm'
 import MonitorForm from '../components/MonitorForm'
+import { MENSAJE_UNIDAD_BLOQUEADA } from '../services/bloqueoService'
 import { agregarUnidades, cambiarEstado, listarUnidades } from '../services/unidadesService'
+import { ESTADOS_UNIDAD } from '../utils/estados'
 import '../../productos/productos.css'
-
-const ESTADOS = { disponible: 'Disponible', vendida: 'Vendida', reparacion: 'En reparación', baja: 'Baja' }
 
 export default function UnidadesPage() {
   const id = Number(useParams().id)
@@ -21,8 +21,11 @@ export default function UnidadesPage() {
   const [version, setVersion] = useState(0)
   const [cantidad, setCantidad] = useState('1')
   const [ocupado, setOcupado] = useState(false)
+  const [filtroEstado, setFiltroEstado] = useState('')
   const [editando, setEditando] = useState(null)
+  const [detalle, setDetalle] = useState(null)
   const cerrar = useCallback(() => setEditando(null), [])
+  const cerrarDetalle = useCallback(() => setDetalle(null), [])
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
   const puedeCambiar = ['Administrador', 'Vendedor', 'Tecnico'].includes(rol)
 
@@ -59,6 +62,11 @@ export default function UnidadesPage() {
     ejecutar(() => agregarUnidades(id, Number(cantidad)), 'Unidades agregadas.')
   }
 
+  const unidades = (datos?.unidades ?? []).map((u, i) => ({ ...u, numero: i + 1 }))
+  const visibles = unidades.filter((u) => !filtroEstado || u.estado === filtroEstado)
+  const disponibles = unidades.filter((u) => u.estado === 'disponible').length
+  const bloqueadas = unidades.filter((u) => u.bloqueada).length
+
   return (
     <section>
       <Link to="/productos" className="btn btn--secundario btn--sm">← Volver a productos</Link>
@@ -72,8 +80,8 @@ export default function UnidadesPage() {
             <div>
               <h1>{datos.nombre}</h1>
               <p>
-                {datos.unidades.filter((u) => u.estado === 'disponible').length} disponibles de{' '}
-                {datos.unidades.length}
+                {disponibles} disponibles de {unidades.length}
+                {bloqueadas > 0 && ` · ${bloqueadas} bloqueada${bloqueadas === 1 ? '' : 's'} por factura`}
               </p>
             </div>
             {esAdmin && (
@@ -95,63 +103,117 @@ export default function UnidadesPage() {
             )}
           </div>
 
-          {datos.unidades.length === 0 ? (
+          {unidades.length === 0 ? (
             <div className="tarjeta estado-vacio">
               <p>Este producto aún no tiene unidades.</p>
             </div>
           ) : (
-            <div className="tabla-contenedor">
-              <table className="tabla">
-                <thead>
-                  <tr>
-                    <th>Unidad</th>
-                    <th>Serial</th>
-                    <th>{datos.tipo === 'equipo' ? 'Componentes' : 'Pulgadas'}</th>
-                    <th className="num">Precio</th>
-                    <th>Estado</th>
-                    {esAdmin && <th>Acciones</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {datos.unidades.map((u, i) => (
-                    <tr key={u.id}>
-                      <td data-label="Unidad">#{i + 1}</td>
-                      <td data-label="Serial">{u.codigo_serial || 'Sin serial'}</td>
-                      <td data-label={datos.tipo === 'equipo' ? 'Componentes' : 'Pulgadas'}>
-                        {datos.tipo === 'equipo' ? u.num_componentes : (u.pulgadas ?? '—')}
-                      </td>
-                      <td data-label="Precio" className="num">{formatoMoneda(u.precio_venta)}</td>
-                      <td data-label="Estado">
-                        <select
-                          className="input"
-                          value={u.estado}
-                          disabled={!puedeCambiar || ocupado}
-                          aria-label={`Estado de la unidad ${i + 1}`}
-                          onChange={(e) =>
-                            ejecutar(() => cambiarEstado(datos.tipo, u.id, e.target.value), 'Estado actualizado.')
-                          }
-                        >
-                          {Object.entries(ESTADOS).map(([valor, texto]) => (
-                            <option key={valor} value={valor}>{texto}</option>
-                          ))}
-                        </select>
-                      </td>
-                      {esAdmin && (
-                        <td className="td-acciones">
-                          <button
-                            type="button"
-                            className="btn btn--primario btn--sm"
-                            onClick={() => setEditando({ ...u, numero: i + 1 })}
-                          >
-                            Editar
-                          </button>
-                        </td>
-                      )}
-                    </tr>
+            <>
+              <div className="filtros-unidades">
+                <select
+                  className="input"
+                  aria-label="Filtrar unidades por estado"
+                  value={filtroEstado}
+                  onChange={(e) => setFiltroEstado(e.target.value)}
+                >
+                  <option value="">Todos los estados</option>
+                  {Object.entries(ESTADOS_UNIDAD).map(([valor, texto]) => (
+                    <option key={valor} value={valor}>{texto}</option>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </select>
+                <span className="filtros-unidades__resumen">
+                  Mostrando {visibles.length} de {unidades.length} unidades
+                </span>
+                {filtroEstado && (
+                  <button type="button" className="btn btn--texto btn--sm" onClick={() => setFiltroEstado('')}>
+                    Limpiar filtro
+                  </button>
+                )}
+              </div>
+
+              {visibles.length === 0 ? (
+                <div className="tarjeta estado-vacio">
+                  <p>Ninguna unidad coincide con el estado seleccionado.</p>
+                  <button type="button" className="btn btn--secundario" onClick={() => setFiltroEstado('')}>
+                    Ver todas
+                  </button>
+                </div>
+              ) : (
+                <div className="tabla-contenedor">
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th>Unidad</th>
+                        <th>Serial</th>
+                        <th>{datos.tipo === 'equipo' ? 'Componentes' : 'Pulgadas'}</th>
+                        <th className="num">Precio</th>
+                        <th>Estado</th>
+                        {esAdmin && <th>Acciones</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibles.map((u) => (
+                        <tr key={u.id}>
+                          <td data-label="Unidad">#{u.numero}</td>
+                          <td data-label="Serial">{u.codigo_serial || 'Sin serial'}</td>
+                          <td data-label={datos.tipo === 'equipo' ? 'Componentes' : 'Pulgadas'}>
+                            {datos.tipo === 'equipo' ? u.num_componentes : (u.pulgadas ?? '—')}
+                          </td>
+                          <td data-label="Precio" className="num">{formatoMoneda(u.precio_venta)}</td>
+                          <td data-label="Estado">
+                            <select
+                              className="input"
+                              value={u.estado}
+                              disabled={!puedeCambiar || ocupado || u.bloqueada}
+                              title={u.bloqueada ? MENSAJE_UNIDAD_BLOQUEADA : undefined}
+                              aria-label={`Estado de la unidad ${u.numero}`}
+                              onChange={(e) =>
+                                ejecutar(() => cambiarEstado(datos.tipo, u.id, e.target.value), 'Estado actualizado.')
+                              }
+                            >
+                              {Object.entries(ESTADOS_UNIDAD).map(([valor, texto]) => (
+                                <option key={valor} value={valor}>{texto}</option>
+                              ))}
+                            </select>
+                          </td>
+                          {esAdmin && (
+                            <td className="td-acciones">
+                              <div className="acciones-fila">
+                                <button
+                                  type="button"
+                                  className="btn btn--texto btn--sm"
+                                  onClick={() => setDetalle(u)}
+                                >
+                                  Ver
+                                </button>
+                                {u.bloqueada ? (
+                                  <button
+                                    type="button"
+                                    className="btn btn--texto btn--texto-peligro btn--sm"
+                                    title={MENSAJE_UNIDAD_BLOQUEADA}
+                                    onClick={() => toast.info(MENSAJE_UNIDAD_BLOQUEADA)}
+                                  >
+                                    🔒 Bloqueada
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn btn--primario btn--sm"
+                                    onClick={() => setEditando(u)}
+                                  >
+                                    Editar
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
           )}
         </>
       )}
@@ -174,6 +236,20 @@ export default function UnidadesPage() {
             onGuardado={guardado}
             onCambio={recargar}
           />
+        )}
+      </Modal>
+
+      <Modal
+        abierto={Boolean(detalle)}
+        titulo={`Detalle de ${datos?.tipo ?? 'unidad'} #${detalle?.numero ?? ''}`}
+        onCerrar={cerrarDetalle}
+        ancho="lg"
+      >
+        {detalle && datos.tipo === 'monitor' && (
+          <MonitorForm key={detalle.id} monitor={detalle} soloLectura onCancelar={cerrarDetalle} />
+        )}
+        {detalle && datos.tipo === 'equipo' && (
+          <EquipoForm key={detalle.id} equipo={detalle} soloLectura onCancelar={cerrarDetalle} />
         )}
       </Modal>
     </section>

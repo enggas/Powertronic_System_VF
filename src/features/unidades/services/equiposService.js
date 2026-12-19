@@ -1,5 +1,6 @@
 import { supabase } from '../../../config/supabaseClient'
 import { TIPOS_PIEZA } from '../utils/componentes'
+import { asegurarComponenteEditable, asegurarUnidadEditable } from './bloqueoService'
 
 const resultado = ({ data, error }) => {
   if (error) throw error
@@ -8,6 +9,8 @@ const resultado = ({ data, error }) => {
 const rpc = async (nombre, args) => resultado(await supabase.rpc(nombre, args))
 
 export async function guardarEquipo(id, datos) {
+  await asegurarUnidadEditable('equipo', id)
+
   if (datos.codigo_serial) {
     const repetidos = resultado(
       await supabase.from('productos_prearmado').select('id_prod_pre')
@@ -29,8 +32,23 @@ export async function cargarPiezas(idEquipo) {
   return { instaladas: resultado(instaladas), inventario: resultado(inventario), marcas: resultado(marcas) }
 }
 
-export const guardarPieza = (idEquipo, p) => rpc('guardar_componente_equipo', { p_equipo: idEquipo, p })
-export const instalarPieza = (p_equipo, p_componente, p_cantidad, p_mejora) =>
-  rpc('instalar_componente', { p_equipo, p_componente, p_cantidad, p_mejora })
-export const retirarPieza = (p_id, p_devolver) => rpc('retirar_componente', { p_id, p_devolver })
-export const copiarPiezas = (p_equipo) => rpc('copiar_componentes', { p_equipo })
+export const guardarPieza = async (idEquipo, p) => {
+  if (idEquipo !== null && idEquipo !== undefined) await asegurarUnidadEditable('equipo', idEquipo)
+  if (p?.id_componente) await asegurarComponenteEditable(p.id_componente)
+  return rpc('guardar_componente_equipo', { p_equipo: idEquipo, p })
+}
+
+export const instalarPieza = async (p_equipo, p_componente, p_cantidad, p_mejora) => {
+  await asegurarUnidadEditable('equipo', p_equipo)
+  return rpc('instalar_componente', { p_equipo, p_componente, p_cantidad, p_mejora })
+}
+
+export const retirarPieza = async (p_id, p_devolver) => {
+  await asegurarComponenteEditable(p_id)
+  return rpc('retirar_componente', { p_id, p_devolver })
+}
+
+export const copiarPiezas = async (p_equipo) => {
+  await asegurarUnidadEditable('equipo', p_equipo)
+  return rpc('copiar_componentes', { p_equipo })
+}

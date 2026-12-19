@@ -10,6 +10,7 @@ export default function ComponenteForm({
   ocupado,
   onGuardar,
   onCancelar,
+  soloLectura = false,
 }) {
   const [tipo, setTipo] = useState(() => (pieza.id_componente ? tipoDePieza(pieza) : 'cpu'))
   const [f, setF] = useState({
@@ -53,7 +54,8 @@ export default function ComponenteForm({
 
   return (
     <form className="tarjeta" onSubmit={enviar}>
-      <div className="grid grid--2">
+      <fieldset className="form-lectura" disabled={soloLectura}>
+        <div className="grid grid--2">
         <Campo id="pza-tipo" etiqueta="Tipo de pieza">
           <select
             id="pza-tipo"
@@ -113,18 +115,23 @@ export default function ComponenteForm({
         {entrada('observaciones', 'Observaciones', { maxLength: 200 })}
       </div>
 
-      {!enInventario && (
+      {!enInventario && !soloLectura && (
         <label className="interruptor">
           <input type="checkbox" checked={f.es_mejora} onChange={(e) => setF((a) => ({ ...a, es_mejora: e.target.checked }))} />
           <span>Es una mejora (suma al precio del equipo)</span>
         </label>
       )}
+      </fieldset>
 
       <div className="form-pie">
-        <button type="button" className="btn btn--secundario" onClick={onCancelar} disabled={ocupado}>Cancelar</button>
-        <button type="submit" className="btn btn--primario" disabled={ocupado}>
-          {ocupado ? 'Guardando…' : 'Guardar pieza'}
+        <button type="button" className="btn btn--secundario" onClick={onCancelar} disabled={ocupado}>
+          {soloLectura ? 'Cerrar' : 'Cancelar'}
         </button>
+        {!soloLectura && (
+          <button type="submit" className="btn btn--primario" disabled={ocupado}>
+            {ocupado ? 'Guardando…' : 'Guardar pieza'}
+          </button>
+        )}
       </div>
     </form>
   )

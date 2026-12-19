@@ -4,7 +4,7 @@ import { detectarTipo } from '../utils/mapeos'
 import { mensajeError } from '../utils/errores'
 import { normalizar } from '../utils/formato'
 
-const FILTROS_INICIALES = { texto: '', tipo: '', categoria: '', estado: 'activos' }
+const FILTROS_INICIALES = { texto: '', tipo: '', categoria: '', sucursal: '', estado: 'activos' }
 
 export function useProductos() {
   const [productos, setProductos] = useState([])
@@ -49,6 +49,8 @@ export function useProductos() {
       if (filtros.estado === 'inactivos' && p.estado) return false
       if (filtros.tipo && detectarTipo(p) !== filtros.tipo) return false
       if (filtros.categoria && String(p.id_categoria) !== filtros.categoria) return false
+      // Los productos sin sucursal solo aparecen en “Todas las sucursales”.
+      if (filtros.sucursal && String(p.id_sucursal ?? '') !== filtros.sucursal) return false
       if (busqueda) {
         const contenido = normalizar(
           [p.nombre_prod, p.codigo_serial, p.marcas?.nombre, p.categoria_producto?.nombre].join(' '),

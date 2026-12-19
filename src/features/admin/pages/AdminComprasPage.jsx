@@ -13,6 +13,7 @@ import {
   listarProductosAdmin,
   listarComponentesAdmin,
   crearCompraConDetalle,
+  obtenerCompra,
   recibirCompra,
 } from '../services/adminService'
 import { formatoMoneda } from '../../productos/utils/formato'
@@ -118,8 +119,12 @@ export default function AdminComprasPage() {
     setAbonoMonto('')
     setAbonoError('')
     try {
-      const saldo = await calcularSaldoCompra(compra.id_compra)
+      const [saldo, detalle] = await Promise.all([
+        calcularSaldoCompra(compra.id_compra),
+        obtenerCompra(compra.id_compra),
+      ])
       setSaldoInfo(saldo)
+      setCompraSeleccionada(detalle)
     } catch (err) {
       toast.error(mensajeError(err, 'No se pudieron cargar los detalles de la compra.'))
     }
@@ -545,7 +550,7 @@ export default function AdminComprasPage() {
                   </p>
                   {compraSeleccionada.recibida && compraSeleccionada.fecha_recepcion && (
                     <p style={{ fontSize: '0.85rem', color: 'var(--gris-500)', marginTop: '0.25rem' }}>
-                      Recibida: {new Date(compraSeleccionada.fecha_recepcion).toLocaleDateString('es-NI', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      Recibida: {new Date(compraSeleccionada.fecha_recepcion).toLocaleString('es-NI', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </p>
                   )}
                 </div>
@@ -982,7 +987,7 @@ export default function AdminComprasPage() {
       <ConfirmModal
         abierto={recibirAbierto}
         titulo="Confirmar recepción de compra"
-        mensaje={`¿Confirma la recepción de la compra «{compraParaRecibir?.num_factura || ''}»? Se actualizará el stock de {compraParaRecibir?.det_compras?.length || 0} producto(s)/componente(s). Esta acción no se puede deshacer.`}
+        mensaje={`¿Confirma la recepción de la compra «${compraParaRecibir?.num_factura || compraParaRecibir?.proveedor || `#${compraParaRecibir?.id_compra ?? ''}`}»? Se actualizará el stock de los productos y componentes de la compra. Esta acción no se puede deshacer.`}
         textoConfirmar="Recibir"
         peligro={false}
         procesando={recibiendo}

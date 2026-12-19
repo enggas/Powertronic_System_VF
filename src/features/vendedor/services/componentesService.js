@@ -1,5 +1,6 @@
 import { supabase } from '../../../config/supabaseClient'
 import { TIPOS_PIEZA, tipoDePieza } from '../../unidades/utils/componentes'
+import { asegurarComponenteEditable } from '../../unidades/services/bloqueoService'
 
 const TABLAS = Object.values(TIPOS_PIEZA)
   .filter((t) => t.tabla)
@@ -36,6 +37,8 @@ export async function listarComponentesSueltos() {
 
 // Cambia el precio de venta de un componente suelto (solo administrador)
 export async function actualizarPrecioComponente(id, precio) {
+  await asegurarComponenteEditable(id)
+
   const { error } = await supabase
     .from('componentes')
     .update({ precio_venta: Number(precio) })

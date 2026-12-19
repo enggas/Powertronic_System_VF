@@ -1,7 +1,8 @@
 import { TIPOS_PRODUCTO } from '../utils/constantes'
 
-export default function ProductoFiltros({ filtros, onCambiar, onLimpiar, categorias, total, mostrados }) {
-  const hayFiltros = filtros.texto || filtros.tipo || filtros.categoria || filtros.estado !== 'activos'
+export default function ProductoFiltros({ filtros, onCambiar, onLimpiar, categorias, sucursales = [], total, mostrados }) {
+  const hayFiltros =
+    filtros.texto || filtros.tipo || filtros.categoria || filtros.sucursal || filtros.estado !== 'activos'
 
   return (
     <>
@@ -44,6 +45,20 @@ export default function ProductoFiltros({ filtros, onCambiar, onLimpiar, categor
           {categorias.map((c) => (
             <option key={c.id} value={String(c.id)}>
               {c.nombre}
+            </option>
+          ))}
+        </select>
+
+        <select
+          className="input"
+          aria-label="Filtrar por sucursal"
+          value={filtros.sucursal}
+          onChange={(e) => onCambiar('sucursal', e.target.value)}
+        >
+          <option value="">Todas las sucursales</option>
+          {sucursales.map((s) => (
+            <option key={s.id} value={String(s.id)}>
+              {s.nombre}
             </option>
           ))}
         </select>

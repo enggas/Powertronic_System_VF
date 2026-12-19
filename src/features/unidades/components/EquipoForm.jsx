@@ -7,7 +7,7 @@ import ComponentesTab from './ComponentesTab'
 
 const PESTANAS = { datos: 'Datos', componentes: 'Componentes' }
 
-export default function EquipoForm({ equipo, onCancelar, onGuardado, onCambio }) {
+export default function EquipoForm({ equipo, onCancelar, onGuardado, onCambio, soloLectura = false }) {
   const toast = useToast()
   const [pestana, setPestana] = useState('datos')
   const [f, setF] = useState({
@@ -21,12 +21,14 @@ export default function EquipoForm({ equipo, onCancelar, onGuardado, onCambio })
     id: `eq-${nombre}`,
     className: 'input',
     value: f[nombre],
+    disabled: soloLectura || guardando,
     onChange: (e) => setF((a) => ({ ...a, [nombre]: e.target.value })),
     ...props,
   })
 
   const guardar = async (e) => {
     e.preventDefault()
+    if (soloLectura) return
     setGuardando(true)
     try {
       await guardarEquipo(equipo.id, {
@@ -56,7 +58,7 @@ export default function EquipoForm({ equipo, onCancelar, onGuardado, onCambio })
       </div>
 
       {pestana === 'componentes' ? (
-        <ComponentesTab idEquipo={equipo.id} onCambio={onCambio} />
+        <ComponentesTab idEquipo={equipo.id} onCambio={onCambio} soloLectura={soloLectura} />
       ) : (
         <form onSubmit={guardar}>
           <div className="grid grid--2">
@@ -71,10 +73,14 @@ export default function EquipoForm({ equipo, onCancelar, onGuardado, onCambio })
             </Campo>
           </div>
           <div className="form-pie">
-            <button type="button" className="btn btn--secundario" onClick={onCancelar} disabled={guardando}>Cancelar</button>
-            <button type="submit" className="btn btn--primario" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar equipo'}
+            <button type="button" className="btn btn--secundario" onClick={onCancelar} disabled={guardando}>
+              {soloLectura ? 'Cerrar' : 'Cancelar'}
             </button>
+            {!soloLectura && (
+              <button type="submit" className="btn btn--primario" disabled={guardando}>
+                {guardando ? 'Guardando…' : 'Guardar equipo'}
+              </button>
+            )}
           </div>
         </form>
       )}

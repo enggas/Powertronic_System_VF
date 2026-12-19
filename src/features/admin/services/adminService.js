@@ -238,7 +238,8 @@ export async function listarCompras({ idSucursal } = {}) {
     .from('compras')
     .select(`
       id_compra, num_factura, id_tipo_pago, subtotal_cs, subtotal_d, iva,
-      total_cs, total_d, cancelada, id_sucursal, fecha_creacion,
+      total_cs, total_d, cancelada, recibida, fecha_recepcion, id_sucursal,
+      fecha_creacion, proveedor,
       tipo_pagos(nombre),
       sucursal(nombre_sucursal)
     `)
