@@ -22,7 +22,7 @@ export const MENU_ADMIN = [
         id: 'productos',
         nombre: 'Productos',
         icono: '🖥️',
-        descripcion: 'Equipos, monitores y PCs prearmadas.',
+        descripcion: 'Equipos, monitores, mouses y PCs prearmadas.',
         ruta: '/productos',
       },
       {

@@ -189,7 +189,7 @@ export default function ProductosPage() {
       <div className="pagina-cabecera">
         <div>
           <h1>Productos</h1>
-          <p>Inventario de productos, monitores y PCs prearmadas.</p>
+          <p>Inventario de productos, monitores, mouses y PCs prearmadas.</p>
         </div>
         {esAdmin && (
           <button type="button" className="btn btn--primario" onClick={abrirNuevo}>

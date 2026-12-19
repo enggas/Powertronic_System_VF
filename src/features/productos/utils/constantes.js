@@ -1,7 +1,8 @@
 export const TIPOS_PRODUCTO = [
   { valor: 'general', etiqueta: 'General', descripcion: 'Accesorios, periféricos y otros' },
   { valor: 'monitor', etiqueta: 'Monitor', descripcion: 'Incluye pulgadas, consumo y puertos' },
-  { valor: 'prearmado', etiqueta: 'Equipo', descripcion: 'PC, Mini PC o Laptop' },  
+  { valor: 'prearmado', etiqueta: 'Equipo', descripcion: 'PC, Mini PC o Laptop' },
+  { valor: 'mouse', etiqueta: 'Mouse', descripcion: 'Unidades individuales con código único' },
 ]
 
 export const AVISO_CAMBIO_TIPO = {

@@ -7,6 +7,7 @@ import { mensajeError } from '../../productos/utils/errores'
 import { formatoMoneda } from '../../productos/utils/formato'
 import EquipoForm from '../components/EquipoForm'
 import MonitorForm from '../components/MonitorForm'
+import MouseForm from '../components/MouseForm'
 import { MENSAJE_UNIDAD_BLOQUEADA } from '../services/bloqueoService'
 import { agregarUnidades, cambiarEstado, listarUnidades } from '../services/unidadesService'
 import { ESTADOS_UNIDAD } from '../utils/estados'
@@ -59,13 +60,27 @@ export default function UnidadesPage() {
 
   const agregar = (e) => {
     e.preventDefault()
-    ejecutar(() => agregarUnidades(id, Number(cantidad)), 'Unidades agregadas.')
+    ejecutar(() => agregarUnidades(datos.tipo, id, Number(cantidad)), 'Unidades agregadas.')
   }
 
   const unidades = (datos?.unidades ?? []).map((u, i) => ({ ...u, numero: i + 1 }))
   const visibles = unidades.filter((u) => !filtroEstado || u.estado === filtroEstado)
   const disponibles = unidades.filter((u) => u.estado === 'disponible').length
   const bloqueadas = unidades.filter((u) => u.bloqueada).length
+
+  const etiquetaDetalle =
+    datos?.tipo === 'equipo' ? 'Componentes' : datos?.tipo === 'mouse' ? 'Especificaciones' : 'Pulgadas'
+
+  const detalleUnidad = (u) => {
+    if (datos.tipo === 'equipo') return u.num_componentes
+    if (datos.tipo === 'mouse') {
+      return (
+        [u.forma, u.tipo, u.color_info?.nombre, u.sucursal_info?.nombre_sucursal].filter(Boolean).join(' · ') ||
+        'Sin especificar'
+      )
+    }
+    return u.pulgadas ?? '—'
+  }
 
   return (
     <section>
@@ -145,7 +160,7 @@ export default function UnidadesPage() {
                       <tr>
                         <th>Unidad</th>
                         <th>Serial</th>
-                        <th>{datos.tipo === 'equipo' ? 'Componentes' : 'Pulgadas'}</th>
+                        <th>{etiquetaDetalle}</th>
                         <th className="num">Precio</th>
                         <th>Estado</th>
                         {esAdmin && <th>Acciones</th>}
@@ -156,9 +171,7 @@ export default function UnidadesPage() {
                         <tr key={u.id}>
                           <td data-label="Unidad">#{u.numero}</td>
                           <td data-label="Serial">{u.codigo_serial || 'Sin serial'}</td>
-                          <td data-label={datos.tipo === 'equipo' ? 'Componentes' : 'Pulgadas'}>
-                            {datos.tipo === 'equipo' ? u.num_componentes : (u.pulgadas ?? '—')}
-                          </td>
+                          <td data-label={etiquetaDetalle}>{detalleUnidad(u)}</td>
                           <td data-label="Precio" className="num">{formatoMoneda(u.precio_venta)}</td>
                           <td data-label="Estado">
                             <select
@@ -237,6 +250,18 @@ export default function UnidadesPage() {
             onCambio={recargar}
           />
         )}
+        {editando && datos.tipo === 'mouse' && (
+          <MouseForm
+            key={editando.id}
+            mouse={editando}
+            colores={datos.colores}
+            sucursales={datos.sucursales}
+            sucursalDefecto={datos.sucursalDefecto}
+            colorDefecto={datos.colorDefecto}
+            onCancelar={cerrar}
+            onGuardado={guardado}
+          />
+        )}
       </Modal>
 
       <Modal
@@ -250,6 +275,18 @@ export default function UnidadesPage() {
         )}
         {detalle && datos.tipo === 'equipo' && (
           <EquipoForm key={detalle.id} equipo={detalle} soloLectura onCancelar={cerrarDetalle} />
+        )}
+        {detalle && datos.tipo === 'mouse' && (
+          <MouseForm
+            key={detalle.id}
+            mouse={detalle}
+            colores={datos.colores}
+            sucursales={datos.sucursales}
+            sucursalDefecto={datos.sucursalDefecto}
+            colorDefecto={datos.colorDefecto}
+            soloLectura
+            onCancelar={cerrarDetalle}
+          />
         )}
       </Modal>
     </section>

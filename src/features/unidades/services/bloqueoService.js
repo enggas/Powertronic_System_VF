@@ -9,6 +9,7 @@ export const MENSAJE_UNIDAD_BLOQUEADA =
 const CAMPOS_UNIDAD = {
   equipo: 'id_prod_pre',
   monitor: 'id_monitor',
+  mouse: 'id_mouse',
   componente: 'id_componente',
 }
 

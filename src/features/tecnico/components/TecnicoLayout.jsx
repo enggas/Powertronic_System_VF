@@ -7,8 +7,12 @@ import '../tecnico.css'
 const ENLACES = MENU_TECNICO.filter((e) => e.icono !== 'inicio')
 
 export default function TecnicoLayout() {
-  const { perfil, cerrarSesion } = useSesion()
-  const esTecnico = ROLES_TECNICO.includes(perfil?.roles?.nombre ?? '')
+  const { perfil, rol, cerrarSesion } = useSesion()
+  const esTecnico = ROLES_TECNICO.includes(rol ?? '')
+  const enlaces =
+    rol === 'Miscelaneo'
+      ? [...ENLACES, { to: '/vendedor', etiqueta: 'Panel de ventas', icono: 'venta' }]
+      : ENLACES
 
   if (!esTecnico) {
     return null
@@ -21,7 +25,7 @@ export default function TecnicoLayout() {
           <span>Powertronic</span>
         </div>
         <nav className="sidebar-tecnico__nav">
-          {ENLACES.map((enlace) => (
+          {enlaces.map((enlace) => (
             <NavLink
               key={enlace.to}
               to={enlace.to}

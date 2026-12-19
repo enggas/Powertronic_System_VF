@@ -85,6 +85,7 @@ export default function AppRoutes() {
               <Route path="/tecnico/ordenes/nueva" element={<TecnicoNuevaOrdenPage />} />
               <Route path="/tecnico/ordenes/disponibles" element={<TecnicoOrdenesDisponiblesPage />} />
               <Route path="/tecnico/entregadas" element={<TecnicoEntregadasPage />} />
+              <Route path="/tecnico/componentes" element={<ComponentesPage />} />
             </Route>
           </Route>
         </Route>

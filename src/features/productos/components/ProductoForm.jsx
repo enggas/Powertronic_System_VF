@@ -8,7 +8,7 @@ import Campo from './Campo'
 import ImagenCampo from './ImagenCampo'
 import SelectConCrear from './SelectConCrear'
 
-const TIPOS = { general: 'General', monitor: 'Monitor', pc: 'PC', mini_pc: 'Mini PC', laptop: 'Laptop' }
+const TIPOS = { general: 'General', monitor: 'Monitor', pc: 'PC', mini_pc: 'Mini PC', laptop: 'Laptop', mouse: 'Mouse' }
 const NUMEROS = ['id_marca', 'id_categoria', 'id_color', 'id_sucursal', 'precio_compra', 'precio_venta']
 
 export default function ProductoForm({ inicial, catalogos, onCrearCatalogo, onCancelar, onGuardado }) {
@@ -83,6 +83,11 @@ export default function ProductoForm({ inicial, catalogos, onCrearCatalogo, onCa
       if (id) {
         if (tipo === 'general') datos.stock = Number(p.stock) || 0
         respuesta = await supabase.from('producto').update(datos).eq('id_producto', id).select().single()
+      } else if (tipo === 'mouse') {
+        // Los mouses se registran como unidades individuales desde el inicio.
+        respuesta = await supabase.rpc('registrar_producto_mouse', {
+          p: { producto: datos, cantidad: Number(p.cantidad) || 1 },
+        })
       } else {
         respuesta = await supabase.rpc('registrar_producto', {
           p: { ...datos, cantidad: Number(p.cantidad) || 0 },
@@ -174,7 +179,7 @@ export default function ProductoForm({ inicial, catalogos, onCrearCatalogo, onCa
         {tipo !== 'general' && (
           <p className="alerta alerta--aviso">
             {id
-              ? 'El stock se calcula solo. Para agregar equipos use el botón Unidades.'
+              ? 'El stock se calcula solo. Para agregar unidades use el botón Unidades.'
               : `Se crearán ${p.cantidad || 0} unidades sin serial para completarlas después.`}
           </p>
         )}

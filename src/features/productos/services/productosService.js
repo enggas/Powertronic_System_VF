@@ -7,7 +7,8 @@ const SELECT_LISTA = `
   marcas(nombre),
   categoria_producto(nombre, tipo_registro),
   sucursal(nombre_sucursal),
-  monitores(id_monitor)
+  monitores(id_monitor),
+  mouse(id)
 `
 
 // producto -> muchas unidades (monitores o equipos) -> puertos o componentes
@@ -18,6 +19,7 @@ const SELECT_DETALLE = `
   color(nombre),
   sucursal(nombre_sucursal),
   monitores(*, Puertos_Monitores(*)),
+  mouse(*, color_info:color(nombre), sucursal_info:sucursal(nombre_sucursal)),
   productos_prearmado(
     *,
     componentes(

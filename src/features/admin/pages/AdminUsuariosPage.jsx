@@ -16,7 +16,7 @@ import '../admin.css'
 
 export default function AdminUsuariosPage() {
   const toast = useToast()
-  const { esAdmin } = useSesion()
+  const { esAdmin, perfil } = useSesion()
   const [usuarios, setUsuarios] = useState([])
   const [roles, setRoles] = useState([])
   const [sucursales, setSucursales] = useState([])
@@ -115,6 +115,17 @@ export default function AdminUsuariosPage() {
   }, [limpiarFormulario])
 
   const guardarUsuarioAsync = async () => {
+    if (editandoId && editandoId === perfil?.id_perfil) {
+      if (Number(form.id_rol) !== Number(perfil.roles?.id_rol)) {
+        setError('No puede cambiar su propio rol.')
+        return
+      }
+      if (!form.estado) {
+        setError('No puede desactivar su propio usuario.')
+        return
+      }
+    }
+
     if (!form.nombre.trim()) {
       setError('El nombre es obligatorio.')
       return
@@ -185,14 +196,21 @@ export default function AdminUsuariosPage() {
     }
   }
 
-  const solicitarCambioEstado = useCallback((usuario) => {
-    setConfirmacion({
-      accion: 'estado',
-      id: usuario.id_perfil,
-      nombre: `${usuario.nombre} ${usuario.apellidos}`,
-      nuevoEstado: !usuario.estado,
-    })
-  }, [])
+  const solicitarCambioEstado = useCallback(
+    (usuario) => {
+      if (usuario.id_perfil === perfil?.id_perfil) {
+        toast.info('No puede desactivar su propio usuario.')
+        return
+      }
+      setConfirmacion({
+        accion: 'estado',
+        id: usuario.id_perfil,
+        nombre: `${usuario.nombre} ${usuario.apellidos}`,
+        nuevoEstado: !usuario.estado,
+      })
+    },
+    [perfil?.id_perfil, toast],
+  )
 
   const cerrarConfirmacion = useCallback(() => setConfirmacion(null), [])
 
@@ -257,6 +275,7 @@ export default function AdminUsuariosPage() {
 
   const rolSeleccionado = roles.find((r) => r.id_rol === Number(form.id_rol))
   const esAdminRol = rolSeleccionado?.nombre === 'Administrador'
+  const editandoMiPerfil = Boolean(editandoId) && editandoId === perfil?.id_perfil
 
   // Textos del modal de confirmación. Se calculan con seguridad porque
   // React evalúa estas props aunque el modal esté cerrado (confirmacion = null).
@@ -355,14 +374,18 @@ export default function AdminUsuariosPage() {
                         >
                           Editar
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn--texto btn--sm"
-                          onClick={() => solicitarCambioEstado(u)}
-                          disabled={guardando || procesando}
-                        >
-                          {u.estado ? 'Desactivar' : 'Activar'}
-                        </button>
+                        {u.id_perfil === perfil?.id_perfil ? (
+                          <span className="texto-gris">Sesión actual</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn--texto btn--sm"
+                            onClick={() => solicitarCambioEstado(u)}
+                            disabled={guardando || procesando}
+                          >
+                            {u.estado ? 'Desactivar' : 'Activar'}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -452,6 +475,7 @@ export default function AdminUsuariosPage() {
                 className="input"
                 value={form.id_rol}
                 onChange={(e) => setForm({ ...form, id_rol: e.target.value })}
+                disabled={editandoMiPerfil}
                 required
               >
                 <option value="">Seleccione un rol</option>
@@ -461,6 +485,9 @@ export default function AdminUsuariosPage() {
                   </option>
                 ))}
               </select>
+              {editandoMiPerfil && (
+                <p className="campo__ayuda">No puede cambiar su propio rol.</p>
+              )}
             </div>
             {!esAdminRol && (
               <div className="campo col-completa">
@@ -524,6 +551,7 @@ export default function AdminUsuariosPage() {
                 type="checkbox"
                 checked={form.estado}
                 onChange={(e) => setForm({ ...form, estado: e.target.checked })}
+                disabled={editandoMiPerfil}
               />
               {form.estado ? 'Usuario activo' : 'Usuario inactivo'}
             </label>

@@ -39,6 +39,20 @@ function Monitor({ unidad }) {
   )
 }
 
+function Mouse({ unidad }) {
+  return (
+    <dl className="datos">
+      <Dato etiqueta="Código único" valor={unidad.codigounico} />
+      <Dato etiqueta="Forma" valor={unidad.forma} />
+      <Dato etiqueta="Tipo" valor={unidad.tipo} />
+      <Dato etiqueta="Color" valor={unidad.color_info?.nombre} />
+      <Dato etiqueta="Sucursal" valor={unidad.sucursal_info?.nombre_sucursal} />
+      <Dato etiqueta="Estado" valor={etiquetaEstadoUnidad(unidad.estado)} />
+      <Dato etiqueta="Observaciones" valor={unidad.observacion} />
+    </dl>
+  )
+}
+
 function Equipo({ unidad }) {
   const piezas = componentesActivos(unidad)
   if (!piezas.length) return <p className="campo__ayuda">Sin componentes registrados.</p>
@@ -68,13 +82,13 @@ function Equipo({ unidad }) {
 export default function ProductoDetalle({ producto, esAdmin, onEditar }) {
   const tipo = detectarTipo(producto)
   const esMonitor = tipo === 'monitor'
-  const campoId = esMonitor ? 'id_monitor' : 'id_prod_pre'
-  const unidades = [...((esMonitor ? producto.monitores : producto.productos_prearmado) ?? [])].sort(
-    (a, b) => a[campoId] - b[campoId],
-  )
+  const esMouse = tipo === 'mouse'
+  const campoId = esMonitor ? 'id_monitor' : esMouse ? 'id' : 'id_prod_pre'
+  const lista = esMonitor ? producto.monitores : esMouse ? producto.mouse : producto.productos_prearmado
+  const unidades = [...(lista ?? [])].sort((a, b) => a[campoId] - b[campoId])
 
   const precioUnidad = (u) => {
-    if (u.precio_manual !== null) return u.precio_manual
+    if (u.precio_manual != null) return u.precio_manual
     const mejoras = componentesActivos(u)
       .filter((c) => c.es_mejora)
       .reduce((total, c) => total + Number(c.precio_venta) * c.stock, 0)
@@ -122,10 +136,10 @@ export default function ProductoDetalle({ producto, esAdmin, onEditar }) {
           {unidades.map((u, i) => (
             <details key={u[campoId]} className="detalle-seccion">
               <summary>
-                <strong>#{i + 1}</strong> · {u.codigo_serial || 'Sin serial'} · {etiquetaEstadoUnidad(u.estado)} ·{' '}
-                {formatoMoneda(precioUnidad(u))}
+                <strong>#{i + 1}</strong> · {u.codigo_serial || u.codigounico || 'Sin serial'} ·{' '}
+                {etiquetaEstadoUnidad(u.estado)} · {formatoMoneda(precioUnidad(u))}
               </summary>
-              {esMonitor ? <Monitor unidad={u} /> : <Equipo unidad={u} />}
+              {esMonitor ? <Monitor unidad={u} /> : esMouse ? <Mouse unidad={u} /> : <Equipo unidad={u} />}
             </details>
           ))}
         </section>

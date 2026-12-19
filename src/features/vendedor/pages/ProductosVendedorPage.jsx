@@ -36,6 +36,7 @@ export default function ProductosVendedorPage() {
   const tipoProducto = (p) => {
     if (p.prearmado) return 'Equipo prearmado'
     if (p.monitores?.length) return 'Monitor'
+    if (p.mouse?.length) return 'Mouse'
     return 'Producto general'
   }
 
@@ -164,7 +165,8 @@ async function listarProductosActivos() {
       prearmado,
       categoria_producto(nombre),
       marcas(nombre),
-      monitores(id_monitor)
+      monitores(id_monitor),
+      mouse(id)
     `)
     .eq('estado', true)
     .order('nombre_prod')

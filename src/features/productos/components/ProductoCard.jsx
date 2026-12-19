@@ -8,6 +8,7 @@ const CLASE_TIPO = {
   general: 'badge',
   monitor: 'badge badge--azul',
   prearmado: 'badge badge--oscuro',
+  mouse: 'badge badge--azul',
 }
 
 function Imagen({ src, nombre }) {

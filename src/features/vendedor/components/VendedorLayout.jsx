@@ -14,7 +14,11 @@ const ENLACES = [
 ]
 
 export default function VendedorLayout() {
-  const { perfil, cerrarSesion } = useSesion()
+  const { perfil, rol, cerrarSesion } = useSesion()
+  const enlaces =
+    rol === 'Miscelaneo'
+      ? [...ENLACES, { to: '/tecnico', etiqueta: 'Panel técnico', icono: 'orden' }]
+      : ENLACES
 
   return (
     <div className="layout-vendedor">
@@ -23,7 +27,7 @@ export default function VendedorLayout() {
           <span>Powertronic</span>
         </div>
         <nav className="sidebar-vendedor__nav">
-          {ENLACES.map((enlace) => (
+          {enlaces.map((enlace) => (
             <NavLink
               key={enlace.to}
               to={enlace.to}

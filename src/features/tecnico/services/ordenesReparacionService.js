@@ -63,7 +63,8 @@ export async function listarOrdenes({ estado, busqueda, idTecnico, soloDisponibl
 
   if (error) throw error
 
-  const { data: estados } = await supabase.from('estado_reparacion').select('*')
+  const { data: estados, error: errorEstados } = await supabase.from('estado_reparacion').select('*')
+  if (errorEstados) throw errorEstados
 
   const mapaEstado = {}
   for (const e of estados ?? []) {
@@ -113,26 +114,29 @@ export async function obtenerOrden(id) {
 
   if (error) throw error
 
-  const { data: estados } = await supabase
+  const { data: estados, error: errorEstados } = await supabase
     .from('estado_reparacion')
     .select('*')
     .eq('id_reparacion', id)
+  if (errorEstados) throw errorEstados
 
   const estado = estados && estados.length
     ? estadoDeBooleans(estados[0])
     : 'pendiente'
 
-  const { data: detalles } = await supabase
+  const { data: detalles, error: errorDetalles } = await supabase
     .from('det_reparaciones')
     .select('*')
     .eq('id_reparacion', id)
+  if (errorDetalles) throw errorDetalles
 
-  const { data: diagnostico } = await supabase
+  const { data: diagnostico, error: errorDiagnostico } = await supabase
     .from('diagnostico_reparacion')
     .select('*')
     .eq('id_reparacion', id)
     .order('fecha_diagnostico', { ascending: false })
     .limit(1)
+  if (errorDiagnostico) throw errorDiagnostico
 
   return {
     ...reparacion,
@@ -161,7 +165,7 @@ export async function crearOrden(idCliente = null) {
   if (error) throw error
 
   // Crear registro inicial de estado (pendiente = todos false)
-  await supabase.from('estado_reparacion').insert([
+  const { error: errorEstado } = await supabase.from('estado_reparacion').insert([
     {
       id_reparacion: data.id_reparacion,
       diagnostico: false,
@@ -170,6 +174,16 @@ export async function crearOrden(idCliente = null) {
       entregado: false,
     },
   ])
+
+  if (errorEstado) {
+    // Compensa la creación parcial para no dejar una orden sin estado.
+    const { error: errorReversion } = await supabase
+      .from('reparaciones')
+      .delete()
+      .eq('id_reparacion', data.id_reparacion)
+    if (errorReversion) console.error('No se pudo revertir la orden creada:', errorReversion)
+    throw errorEstado
+  }
 
   return data
 }
@@ -194,11 +208,12 @@ export async function actualizarEstado(id, nuevoEstado) {
     entregado: nuevoEstado === 'entregado',
   }
 
-  const { data: existente } = await supabase
+  const { data: existente, error: errorConsulta } = await supabase
     .from('estado_reparacion')
     .select('id_estado_reparacion, entregado')
     .eq('id_reparacion', id)
     .limit(1)
+  if (errorConsulta) throw errorConsulta
 
   // Impedir volver a marcar como entregada una orden que ya fue entregada
   if (nuevoEstado === 'entregado' && existente && existente.length > 0 && existente[0].entregado === true) {
@@ -206,21 +221,24 @@ export async function actualizarEstado(id, nuevoEstado) {
   }
 
   if (existente && existente.length > 0) {
-    await supabase
+    const { error } = await supabase
       .from('estado_reparacion')
       .update(valores)
       .eq('id_estado_reparacion', existente[0].id_estado_reparacion)
+    if (error) throw error
   } else {
-    await supabase.from('estado_reparacion').insert([
+    const { error } = await supabase.from('estado_reparacion').insert([
       { id_reparacion: id, ...valores },
     ])
+    if (error) throw error
   }
 
   if (nuevoEstado === 'entregado') {
-    await supabase
+    const { error } = await supabase
       .from('reparaciones')
       .update({ fecha_entrega: new Date().toISOString() })
       .eq('id_reparacion', id)
+    if (error) throw error
   }
 
   return { id, estado: nuevoEstado }
@@ -256,25 +274,28 @@ export async function guardarDatosEquipo(idReparacion, datos) {
 // ==================== DIAGNOSTICO ====================
 
 export async function guardarDiagnostico(idReparacion, diagnostico) {
-  // Eliminar diagnostico previo si existe (uno por reparacion)
-  await supabase
+  const payload = {
+    observaciones: diagnostico.observaciones,
+    hallazgos: diagnostico.hallazgos,
+    tiempo_estimado: diagnostico.tiempoEstimado || null,
+  }
+
+  // Uno por reparación: se actualiza el existente en vez de borrar e insertar
+  // (un fallo del insert dejaba la orden sin diagnóstico).
+  const { data: existente, error: errorConsulta } = await supabase
     .from('diagnostico_reparacion')
-    .delete()
+    .select('id_diagnostico')
     .eq('id_reparacion', idReparacion)
+    .order('fecha_diagnostico', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (errorConsulta) throw errorConsulta
 
-  const { data, error } = await supabase
-    .from('diagnostico_reparacion')
-    .insert([
-      {
-        id_reparacion: idReparacion,
-        observaciones: diagnostico.observaciones,
-        hallazgos: diagnostico.hallazgos,
-        tiempo_estimado: diagnostico.tiempoEstimado || null,
-      },
-    ])
-    .select()
-    .single()
+  const consulta = existente
+    ? supabase.from('diagnostico_reparacion').update(payload).eq('id_diagnostico', existente.id_diagnostico)
+    : supabase.from('diagnostico_reparacion').insert([{ id_reparacion: idReparacion, ...payload }])
 
+  const { data, error } = await consulta.select().single()
   if (error) throw error
   return data
 }
@@ -321,7 +342,10 @@ export async function agregarRepuestoOrden(idReparacion, idComponente, cantidad,
   const cantidadNum = Number(cantidad) || 1
   const precio = Number(precioUnitario) || 0
 
-  // Insertar una fila con la cantidad indicada
+  // Primero el stock: si la política RLS lo impide, no queda un repuesto
+  // registrado sin descontar existencias.
+  await descontarStockComponente(idComponente, cantidadNum)
+
   const { data, error } = await supabase
     .from('det_reparaciones')
     .insert([
@@ -337,22 +361,37 @@ export async function agregarRepuestoOrden(idReparacion, idComponente, cantidad,
     ])
     .select()
 
-  if (error) throw error
+  if (error) {
+    try {
+      await devolverStockComponente(idComponente, cantidadNum)
+    } catch (errorReversion) {
+      console.error('No se pudo restaurar el stock tras fallar el repuesto:', errorReversion)
+    }
+    throw error
+  }
 
-  // Descontar stock del componente
-  await descontarStockComponente(idComponente, cantidadNum)
   return data
 }
 
 export async function quitarRepuestoOrden(idDetalle, idComponente, cantidad) {
+  const cantidadNum = Math.max(1, Number(cantidad) || 1)
+
+  // Se devuelve el stock antes de borrar; si el borrado falla se vuelve a descontar.
+  await devolverStockComponente(idComponente, cantidadNum)
+
   const { error } = await supabase
     .from('det_reparaciones')
     .delete()
     .eq('id_det_reparacion', idDetalle)
 
-  if (error) throw error
-
-  await devolverStockComponente(idComponente, Number(cantidad))
+  if (error) {
+    try {
+      await descontarStockComponente(idComponente, cantidadNum)
+    } catch (errorReversion) {
+      console.error('No se pudo volver a descontar el stock tras fallar el borrado:', errorReversion)
+    }
+    throw error
+  }
 }
 
 // ==================== FACTURA (generacion automatica al completar) ====================
@@ -383,50 +422,69 @@ export async function generarFacturaParaReparacion(idReparacion, datosFactura) {
   if (error) throw error
 
   // Vincular la factura a la reparacion
-  await supabase
+  const { error: errorVinculo } = await supabase
     .from('reparaciones')
     .update({ id_factura: data.id_factura })
     .eq('id_reparacion', idReparacion)
+
+  if (errorVinculo) throw errorVinculo
 
   return data
 }
 
 // ==================== STOCK ====================
 
+const stockValido = (cantidad) => {
+  if (!Number.isFinite(cantidad) || cantidad < 1) throw new Error('Cantidad no válida.')
+}
+
 async function descontarStockComponente(idComponente, cantidad) {
-  const { data: comp } = await supabase
+  stockValido(cantidad)
+  const { data: comp, error } = await supabase
     .from('componentes')
     .select('stock')
     .eq('id_componente', idComponente)
     .single()
+  if (error) throw error
+  if (Number(comp.stock) < cantidad) throw new Error('No hay suficiente stock disponible.')
 
-  if (comp != null) {
-    await supabase
-      .from('componentes')
-      .update({ stock: comp.stock - cantidad })
-      .eq('id_componente', idComponente)
-  }
+  // Actualización optimista: evita sobrescribir el stock si otro proceso lo cambió.
+  const { data, error: errorUpdate } = await supabase
+    .from('componentes')
+    .update({ stock: Number(comp.stock) - cantidad })
+    .eq('id_componente', idComponente)
+    .eq('stock', comp.stock)
+    .select('id_componente')
+
+  if (errorUpdate) throw errorUpdate
+  if (!data?.length) throw new Error('El stock del componente cambió. Intente de nuevo.')
 }
 
 async function devolverStockComponente(idComponente, cantidad) {
-  const { data: comp } = await supabase
+  stockValido(cantidad)
+  const { data: comp, error } = await supabase
     .from('componentes')
     .select('stock')
     .eq('id_componente', idComponente)
     .single()
+  if (error) throw error
 
-  if (comp != null) {
-    await supabase
-      .from('componentes')
-      .update({ stock: comp.stock + cantidad })
-      .eq('id_componente', idComponente)
-  }
+  const { data, error: errorUpdate } = await supabase
+    .from('componentes')
+    .update({ stock: Number(comp.stock) + cantidad })
+    .eq('id_componente', idComponente)
+    .eq('stock', comp.stock)
+    .select('id_componente')
+
+  if (errorUpdate) throw errorUpdate
+  if (!data?.length) throw new Error('El stock del componente cambió. Intente de nuevo.')
 }
 
 // ==================== RESUMEN / ESTADISTICAS ====================
 
 export async function contarOrdenesPorEstado() {
-  const { data: estados } = await supabase.from('estado_reparacion').select('id_reparacion, diagnostico, en_proceso, finalizado, entregado')
+  const { data: estados, error } = await supabase.from('estado_reparacion').select('id_reparacion, diagnostico, en_proceso, finalizado, entregado')
+  if (error) throw error
 
   const conteo = {}
   for (const estado of Object.keys(ESTADOS)) {

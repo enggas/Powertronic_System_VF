@@ -828,11 +828,13 @@ export default function AdminComprasPage() {
                     }}
                   >
                     <option value="">Seleccione un producto</option>
-                    {productos.filter(p => p.estado).map((p) => (
-                      <option key={p.id_producto} value={p.id_producto}>
-                        {p.nombre_prod} - {formatoMoneda(p.precio_compra || p.precio_venta)} (Stock: {p.stock})
-                      </option>
-                    ))}
+                    {productos
+                      .filter((p) => p.estado && !p.mouse?.length && p.categoria_producto?.tipo_registro !== 'mouse')
+                      .map((p) => (
+                        <option key={p.id_producto} value={p.id_producto}>
+                          {p.nombre_prod} - {formatoMoneda(p.precio_compra || p.precio_venta)} (Stock: {p.stock})
+                        </option>
+                      ))}
                   </select>
                 </div>
               </div>

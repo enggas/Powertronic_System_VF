@@ -61,9 +61,13 @@ export function formularioVacio() {
   }
 }
 
+// Las relaciones mandan: un producto con unidades ya registradas se clasifica
+// por ellas. Para mouses se admite además la categoría, porque un producto
+// recién creado puede no tener unidades todavía.
 export function detectarTipo(row) {
   if (row.prearmado) return 'prearmado'
   if (row.monitores?.length) return 'monitor'
+  if (row.mouse?.length || row.categoria_producto?.tipo_registro === 'mouse') return 'mouse'
   return 'general'
 }
 

@@ -4,12 +4,21 @@ import { useSesion } from '../hooks/useSession'
 import { useLogin } from '../hooks/useLogin'
 
 export default function LoginPage() {
-  const { session } = useSesion()
+  const { session, cargando: cargandoSesion } = useSesion()
   const location = useLocation()
   const { email, setEmail, password, setPassword, error, cargando, enviar } = useLogin()
   const [verPassword, setVerPassword] = useState(false)
 
+  // No se redirige hasta terminar de restaurar sesión y perfil.
   if (session) {
+    if (cargandoSesion) {
+      return (
+        <div className="cargando cargando--pantalla">
+          <span className="spinner" aria-hidden="true" />
+          Restaurando sesión…
+        </div>
+      )
+    }
     return <Navigate to={location.state?.desde ?? '/'} replace />
   }
 

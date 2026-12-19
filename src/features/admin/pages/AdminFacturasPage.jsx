@@ -15,6 +15,8 @@ import { formatoMoneda, formatoFecha } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
 import '../admin.css'
 
+const detalleMouse = (m) => [m?.forma, m?.tipo, m?.color_info?.nombre].filter(Boolean).join(' · ')
+
 export default function AdminFacturasPage() {
   const toast = useToast()
   useSesion()
@@ -389,6 +391,15 @@ export default function AdminFacturasPage() {
                           d.productos_prearmado?.codigo_serial ||
                           d.monitores?.codigo_serial ||
                           '—'}
+                          {d.mouse && (
+                            <>
+                              <br />
+                              <small>
+                                Mouse: {d.mouse.codigounico || 'sin código'}
+                                {detalleMouse(d.mouse) ? ` · ${detalleMouse(d.mouse)}` : ''}
+                              </small>
+                            </>
+                          )}
                         </td>
                         <td data-label="Cantidad" className="num">{d.cantidad}</td>
                         <td data-label="Total (C$)" className="num">{formatoMoneda(d.total_cs)}</td>

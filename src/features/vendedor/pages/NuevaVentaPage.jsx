@@ -17,8 +17,9 @@ const ETIQUETA_TIPO = {
   componente: 'Componente',
   equipo: 'Equipo',
   monitor: 'Monitor',
+  mouse: 'Mouse',
 }
-const POR_UNIDAD = ['equipo', 'monitor']
+const POR_UNIDAD = ['equipo', 'monitor', 'mouse']
 
 const dolares = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const formatoDolar = (v) => dolares.format(Number(v) || 0)

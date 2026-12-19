@@ -19,11 +19,25 @@ export const MENU_TECNICO = [
   { to: '/tecnico/componentes', etiqueta: 'Componentes y repuestos', icono: 'repuesto' },
 ]
 
+// Menú sin enlaces repetidos, para el rol que combina ventas y taller.
+const combinarMenus = (...menus) => {
+  const vistos = new Set()
+  return menus.flat().filter((enlace) => {
+    if (vistos.has(enlace.to)) return false
+    vistos.add(enlace.to)
+    return true
+  })
+}
+
 export const ROLES = {
   Administrador: { inicio: '/productos', titulo: 'Panel de administración', menu: [PRODUCTOS] },
   Vendedor: { inicio: '/vendedor', titulo: 'Panel de ventas', menu: MENU_VENTAS },
   Tecnico: { inicio: '/tecnico', titulo: 'Panel técnico', menu: MENU_TECNICO },
-  Miscelaneo: { inicio: '/vendedor', titulo: 'Panel de ventas y taller', menu: MENU_VENTAS },
+  Miscelaneo: {
+    inicio: '/vendedor',
+    titulo: 'Panel de ventas y taller',
+    menu: combinarMenus(MENU_VENTAS, MENU_TECNICO),
+  },
 }
 
 export const TODOS_LOS_ROLES = Object.keys(ROLES)

@@ -1,5 +1,5 @@
 // Estados reales de las unidades individuales.
-// productos_prearmado y monitores guardan el estado como text.
+// productos_prearmado, monitores y mouse guardan el estado como text.
 export const ESTADOS_UNIDAD = {
   disponible: 'Disponible',
   vendida: 'Vendida',

@@ -62,8 +62,11 @@ export default function TecnicoOrdenDetallePage() {
       .then((d) => {
         if (activo) setDiagnostico(d)
       })
-      .catch(() => {
-        if (activo) setDiagnostico(null)
+      .catch((e) => {
+        if (activo) {
+          setDiagnostico(null)
+          setError(mensajeError(e, 'No se pudo cargar el diagnóstico.'))
+        }
       })
     return () => {
       activo = false
@@ -500,14 +503,18 @@ export default function TecnicoOrdenDetallePage() {
                         {subtotal.toLocaleString('es-NI', { minimumFractionDigits: 2 })}
                       </td>
                       <td data-label="Acción">
-                        <button
-                          type="button"
-                          className="btn btn-link btn--sm"
-                          onClick={() => eliminarRepuesto(d.id_det_reparacion, d.id_repuesto, cantidad)}
-                          disabled={guardandoRepuesto}
-                        >
-                          Quitar
-                        </button>
+                        {puedeCambiarEstado && orden.estado !== 'entregado' && orden.estado !== 'cancelado' ? (
+                          <button
+                            type="button"
+                            className="btn btn-link btn--sm"
+                            onClick={() => eliminarRepuesto(d.id_det_reparacion, d.id_repuesto, cantidad)}
+                            disabled={guardandoRepuesto}
+                          >
+                            Quitar
+                          </button>
+                        ) : (
+                          <span className="texto-ayuda">—</span>
+                        )}
                       </td>
                     </tr>
                   )

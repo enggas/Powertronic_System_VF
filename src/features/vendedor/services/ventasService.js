@@ -34,13 +34,13 @@ export async function listarTipoPagos() {
 
 // ==================== ARTÍCULOS PARA VENTA ====================
 // Todos se normalizan a: { clave, tipo, id, nombre, serial, detalle, precio, stock }
-// tipo: 'producto' | 'componente' | 'equipo' | 'monitor'
+// tipo: 'producto' | 'componente' | 'equipo' | 'monitor' | 'mouse'
 
 export async function listarArticulosVenta() {
-  const [productos, componentes, equipos, monitores] = await Promise.all([
+  const [productos, componentes, equipos, monitores, mouses] = await Promise.all([
     supabase
       .from('producto')
-      .select('id_producto, codigo_serial, nombre_prod, precio_venta, stock, prearmado, categoria_producto(tipo_registro), monitores(id_monitor)')
+      .select('id_producto, codigo_serial, nombre_prod, precio_venta, stock, prearmado, categoria_producto(tipo_registro), monitores(id_monitor), mouse(id)')
       .eq('estado', true)
       .gt('stock', 0)
       .order('nombre_prod'),
@@ -61,12 +61,18 @@ export async function listarArticulosVenta() {
       .select('id_monitor, codigo_serial, nombre_prod, pulgadas, precio_venta')
       .eq('estado', 'disponible')
       .order('nombre_prod'),
+    supabase
+      .from('mouse')
+      .select('id, codigounico, forma, tipo, producto(nombre_prod, precio_venta, estado), color_info:color(nombre)')
+      .eq('estado', 'disponible')
+      .order('id'),
   ])
 
   const generales = resultado(productos).filter(
     (p) =>
       !p.prearmado &&
       !p.monitores?.length &&
+      !p.mouse?.length &&
       (p.categoria_producto?.tipo_registro ?? 'general') === 'general',
   )
 
@@ -111,6 +117,18 @@ export async function listarArticulosVenta() {
       precio: numero(m.precio_venta),
       stock: 1,
     })),
+    ...resultado(mouses)
+      .filter((m) => m.producto?.estado)
+      .map((m) => ({
+        clave: `mouse-${m.id}`,
+        tipo: 'mouse',
+        id: m.id,
+        nombre: m.producto?.nombre_prod ?? 'Mouse',
+        serial: m.codigounico || '',
+        detalle: [m.forma, m.tipo, m.color_info?.nombre].filter(Boolean).join(' · '),
+        precio: numero(m.producto?.precio_venta),
+        stock: 1,
+      })),
   ]
 }
 
@@ -162,7 +180,10 @@ export async function obtenerFactura(id) {
 // items: [{ tipo, id, cantidad }]. Los precios, IVA y stock los calcula el servidor.
 
 export async function crearVenta({ id_cliente, id_tipo_pago, tasa_cambio, pago_inicial, items }) {
-  const { data, error } = await supabase.rpc('crear_venta', {
+  // Los mouses se venden como unidad individual y necesitan asociarse a la
+  // factura. El resto de artículos sigue usando la función de siempre.
+  const conMouse = items.some((i) => i.tipo === 'mouse')
+  const { data, error } = await supabase.rpc(conMouse ? 'crear_venta_con_mouse' : 'crear_venta', {
     p: {
       id_cliente,
       id_tipo_pago,

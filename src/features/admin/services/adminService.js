@@ -8,7 +8,9 @@ export async function listarProductosAdmin({ idSucursal } = {}) {
     .select(`
       id_producto, codigo_serial, nombre_prod, precio_venta, stock, estado, id_sucursal,
       marcas(nombre),
-      sucursal(nombre_sucursal)
+      sucursal(nombre_sucursal),
+      categoria_producto(tipo_registro),
+      mouse(id)
     `)
     .order('nombre_prod')
 
@@ -328,10 +330,12 @@ export async function crearAbonoCompra(idCompra, monto) {
 }
 
 export async function calcularSaldoCompra(idCompra) {
-  const [compra, abonos] = await Promise.all([
+  const [{ data: compra, error }, abonos] = await Promise.all([
     supabase.from('compras').select('total_cs, cancelada').eq('id_compra', idCompra).single(),
     listarAbonosCompra(idCompra),
   ])
+  if (error) throw error
+  if (!compra) throw new Error('La compra no existe.')
 
   if (compra.cancelada) {
     return { total: 0, abonados: 0, saldo: 0, cancelada: true, puedeAbonar: false }
@@ -418,7 +422,8 @@ export async function crearCompraConDetalle(compra, items) {
 
   if (errorDetalle) {
     // Rollback: eliminar la compra si falla el detalle
-    await supabase.from('compras').delete().eq('id_compra', idCompra)
+    const { error: errorRollback } = await supabase.from('compras').delete().eq('id_compra', idCompra)
+    if (errorRollback) console.error('No se pudo revertir la compra incompleta:', errorRollback)
     throw errorDetalle
   }
 
@@ -474,26 +479,29 @@ export async function obtenerDetalleFactura(idFactura) {
   if (error) throw error
 
   // 2. Obtener ventas de esta factura
-  const { data: ventas } = await supabase
+  const { data: ventas, error: errorVentas } = await supabase
     .from('ventas')
     .select('id_venta')
     .eq('id_factura', idFactura)
+  if (errorVentas) throw errorVentas
 
   const ventaIds = (ventas ?? []).map(v => v.id_venta)
 
   // 3. Obtener det_ventas de esas ventas
   let detVentas = []
   if (ventaIds.length > 0) {
-    const { data } = await supabase
+    const { data, error: errorDetalle } = await supabase
       .from('det_ventas')
       .select(`
         id_det_ventas, cantidad, total_cs, total_d,
         producto(nombre_prod, codigo_serial),
         componentes(nombre_componente, codigo_serial),
         productos_prearmado(codigo_serial),
-        monitores(codigo_serial, pulgadas)
+        monitores(codigo_serial, pulgadas),
+        mouse(codigounico, forma, tipo, observacion, color_info:color(nombre))
       `)
       .in('id_venta', ventaIds)
+    if (errorDetalle) throw errorDetalle
     detVentas = data ?? []
   }
 
@@ -566,7 +574,8 @@ export async function listarReparaciones({ idSucursal, estado } = {}) {
 
   if (error) throw error
 
-  const { data: estados } = await supabase.from('estado_reparacion').select('*')
+  const { data: estados, error: errorEstados } = await supabase.from('estado_reparacion').select('*')
+  if (errorEstados) throw errorEstados
   const mapaEstado = {}
   for (const e of estados ?? []) {
     mapaEstado[e.id_reparacion] = estadoDeBooleans(e)
@@ -606,18 +615,27 @@ export async function obtenerReparacion(id) {
 
   if (error) throw error
 
-  const { data: estados } = await supabase.from('estado_reparacion').select('*').eq('id_reparacion', id)
+  const { data: estados, error: errorEstados } = await supabase
+    .from('estado_reparacion')
+    .select('*')
+    .eq('id_reparacion', id)
+  if (errorEstados) throw errorEstados
   const estado = estados && estados.length ? estadoDeBooleans(estados[0]) : 'pendiente'
 
-  const { data: detalles } = await supabase.from('det_reparaciones').select('*').eq('id_reparacion', id)
+  const { data: detalles, error: errorDetalles } = await supabase
+    .from('det_reparaciones')
+    .select('*')
+    .eq('id_reparacion', id)
+  if (errorDetalles) throw errorDetalles
 
   // Obtener diagnóstico (el más reciente)
-  const { data: diagnostico } = await supabase
+  const { data: diagnostico, error: errorDiagnostico } = await supabase
     .from('diagnostico_reparacion')
     .select('*')
     .eq('id_reparacion', id)
     .order('fecha_diagnostico', { ascending: false })
     .limit(1)
+  if (errorDiagnostico) throw errorDiagnostico
 
   return { 
     ...reparacion, 
@@ -635,20 +653,30 @@ export async function cambiarEstadoReparacion(id, nuevoEstado) {
     entregado: nuevoEstado === 'entregado',
   }
 
-  const { data: existente } = await supabase
+  const { data: existente, error: errorConsulta } = await supabase
     .from('estado_reparacion')
     .select('id_estado_reparacion')
     .eq('id_reparacion', id)
     .limit(1)
+  if (errorConsulta) throw errorConsulta
 
   if (existente && existente.length > 0) {
-    await supabase.from('estado_reparacion').update(valores).eq('id_estado_reparacion', existente[0].id_estado_reparacion)
+    const { error } = await supabase
+      .from('estado_reparacion')
+      .update(valores)
+      .eq('id_estado_reparacion', existente[0].id_estado_reparacion)
+    if (error) throw error
   } else {
-    await supabase.from('estado_reparacion').insert([{ id_reparacion: id, ...valores }])
+    const { error } = await supabase.from('estado_reparacion').insert([{ id_reparacion: id, ...valores }])
+    if (error) throw error
   }
 
   if (nuevoEstado === 'entregado') {
-    await supabase.from('reparaciones').update({ fecha_entrega: new Date().toISOString() }).eq('id_reparacion', id)
+    const { error } = await supabase
+      .from('reparaciones')
+      .update({ fecha_entrega: new Date().toISOString() })
+      .eq('id_reparacion', id)
+    if (error) throw error
   }
 
   return { id, estado: nuevoEstado }
