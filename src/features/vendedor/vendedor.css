@@ -124,6 +124,13 @@
   padding: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
+.sidebar-vendedor__pie .btn--texto {
+  color: var(--blanco);
+}
+.sidebar-vendedor__pie .btn--texto:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--blanco);
+}
 
 /* ---------- Topbar vendedor ---------- */
 .topbar-vendedor {
