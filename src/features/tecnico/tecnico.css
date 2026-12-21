@@ -145,6 +145,14 @@
   padding: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
+.sidebar-tecnico__pie .btn--texto {
+  color: var(--blanco);
+}
+.sidebar-tecnico__pie .btn--texto:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--blanco);
+  text-decoration: none;
+}
 
 /* ---------- Topbar técnico ---------- */
 .topbar-tecnico {
