@@ -7,6 +7,7 @@ import {
   calcularSaldoFactura,
 } from '../services/ventasService'
 import { crearAbono } from '../services/abonosService'
+import { obtenerEstadoFactura, puedeAbonarFactura } from '../utils/estadoFactura'
 import '../vendedor.css'
 
 export default function FacturasPage() {
@@ -75,11 +76,6 @@ export default function FacturasPage() {
     }
   }
 
-  const estadoFactura = (f) => {
-    if (f.cancelada || f.anulada) return { texto: 'Anulada', clase: 'estado--anulada' }
-    return { texto: 'Activa', clase: 'estado--activa' }
-  }
-
   if (cargando && facturas.length === 0) {
     return (
       <div className="cargando cargando--pantalla">
@@ -131,7 +127,7 @@ export default function FacturasPage() {
               </thead>
               <tbody>
                 {facturas.map((f) => {
-                  const estado = estadoFactura(f)
+                  const estado = obtenerEstadoFactura(f)
                   const total = Number(f.total_cs) || 0
                   const abonos = f.pagos_factura?.reduce((sum, p) => sum + Number(p.abono_total || 0), 0) ?? 0
                   const saldo = total - abonos
@@ -151,7 +147,7 @@ export default function FacturasPage() {
                       </td>
                       <td>{new Date(f.fecha_creacion).toLocaleDateString('es-NI')}</td>
                       <td>
-                        {saldo > 0 && !f.cancelada && !f.anulada ? (
+                        {puedeAbonarFactura(f, saldo) ? (
                           <button
                             type="button"
                             className="btn btn--primario btn--sm"

@@ -8,6 +8,7 @@ import {
   listarAbonosFactura,
   actualizarAbono,
 } from '../services/abonosService'
+import { obtenerEstadoFactura, puedeAbonarFactura } from '../utils/estadoFactura'
 import '../vendedor.css'
 
 export default function AbonosPage() {
@@ -135,13 +136,8 @@ export default function AbonosPage() {
     }
   }
 
-  const estadoFactura = (f) => {
-    if (f.cancelada || f.anulada) return { texto: 'Anulada', clase: 'estado--anulada' }
-    return { texto: 'Activa', clase: 'estado--activa' }
-  }
-
   const facturasConSaldo = facturas.map((f) => {
-    const estado = estadoFactura(f)
+    const estado = obtenerEstadoFactura(f)
     const total = Number(f.total_cs) || 0
     const abonos = f.pagos_factura?.reduce((sum, p) => sum + Number(p.abono_total || 0), 0) ?? 0
     const saldo = total - abonos
@@ -213,7 +209,7 @@ export default function AbonosPage() {
                     </td>
                     <td>
                       <div className="acciones-fila">
-                        {f.saldo > 0 && !f.cancelada && !f.anulada ? (
+                        {puedeAbonarFactura(f, f.saldo) ? (
                           <button
                             type="button"
                             className="btn btn--primario btn--sm"
