@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test:unit": "node --test src/features/vendedor/utils/estadoFactura.test.js",
+    "test:unit": "node --test src/features/vendedor/utils/estadoFactura.test.js src/features/unidades/utils/componentes.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

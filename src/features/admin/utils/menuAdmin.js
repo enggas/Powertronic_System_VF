@@ -32,6 +32,13 @@ export const MENU_ADMIN = [
         descripcion: 'Existencias y movimientos de stock.',
         ruta: '/admin/inventario',
       },
+      {
+        id: 'componentes',
+        nombre: 'Componentes',
+        icono: '🔧',
+        descripcion: 'Registro individual de piezas y asignación a equipos.',
+        ruta: '/admin/componentes',
+      },
     ],
   },
   {

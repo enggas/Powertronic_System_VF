@@ -182,6 +182,7 @@ export default function InventarioPage() {
             pieza={editando}
             marcas={datos.marcas}
             sucursales={datos.sucursales}
+            colores={datos.colores}
             enInventario
             ocupado={ocupado}
             onCancelar={cerrar}
@@ -197,6 +198,7 @@ export default function InventarioPage() {
             pieza={viendo}
             marcas={datos.marcas}
             sucursales={datos.sucursales}
+            colores={datos.colores}
             enInventario
             soloLectura
             onCancelar={cerrarDetalle}

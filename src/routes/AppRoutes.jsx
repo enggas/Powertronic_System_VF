@@ -28,6 +28,7 @@ import TecnicoNuevaOrdenPage from '../features/tecnico/pages/TecnicoNuevaOrdenPa
 
 // Páginas del módulo admin (se crean conforme se implementan)
 import AdminInventarioPage from '../features/admin/pages/AdminInventarioPage.jsx'
+import AdminComponentesPage from '../features/admin/pages/AdminComponentesPage.jsx'
 import AdminUsuariosPage from '../features/admin/pages/AdminUsuariosPage.jsx'
 import AdminSucursalesPage from '../features/admin/pages/AdminSucursalesPage.jsx'
 import AdminCatalogoPage from '../features/admin/pages/AdminCatalogoPage.jsx'
@@ -53,6 +54,7 @@ export default function AppRoutes() {
               <Route path="/productos/:id/unidades" element={<UnidadesPage />} />
               <Route path="/componentes/precios" element={<AdminPrecioComponentesPage />} />
               <Route path="/admin/inventario" element={<AdminInventarioPage />} />
+              <Route path="/admin/componentes" element={<AdminComponentesPage />} />
               <Route path="/admin/usuarios" element={<AdminUsuariosPage />} />
               <Route path="/admin/sucursales" element={<AdminSucursalesPage />} />
               <Route path="/admin/catalogo/:catalogo" element={<AdminCatalogoPage />} />
