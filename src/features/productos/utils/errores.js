@@ -48,6 +48,9 @@ export function mensajeError(error, porDefecto = GENERICO) {
       return 'Alguno de los valores no cumple las reglas del sistema. Revise los datos.'
     case '22P02':
       return 'Hay un valor con formato no válido. Revise los números ingresados.'
+    case 'PGRST202':
+      // Función inexistente en la BD: suele significar un script SQL pendiente de ejecutar.
+      return 'La operación no está disponible en la base de datos todavía. Avise al administrador: hay un script SQL pendiente de ejecutar.'
     case 'P0001':
       // Mensajes de validación escritos por las funciones SQL del proyecto.
       return error.message || porDefecto

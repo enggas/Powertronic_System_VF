@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '../../admin/hooks/useToast'
-import { formatoMoneda } from '../../productos/utils/formato'
+import { formatoMoneda, formatoFecha } from '../../productos/utils/formato'
+import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { mensajeError } from '../../productos/utils/errores'
 import {
   listarFacturas,
   calcularSaldoFactura,
 } from '../services/ventasService'
 import { crearAbono } from '../services/abonosService'
+import { obtenerEstadoFactura, puedeAbonarFactura } from '../utils/estadoFactura'
+import { obtenerDetalleFactura } from '../../facturas/services/facturaService'
+import { normalizarArticulosFactura, calcularSaldoFactura as calcularSaldoDesdeDetalle } from '../../facturas/utils/articulosFactura'
 import '../vendedor.css'
+
+const dolares = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const formatoDolar = (valor) => dolares.format(Number(valor) || 0)
 
 export default function FacturasPage() {
   const toast = useToast()
@@ -17,6 +24,12 @@ export default function FacturasPage() {
   const [cargando, setCargando] = useState(false)
   const [facturaSeleccionada, setFacturaSeleccionada] = useState(null) // { id, total, saldo }
   const [abonoMonto, setAbonoMonto] = useState('')
+
+  // Detalle de factura + descarga de PDF
+  const [detalle, setDetalle] = useState(null)
+  const [detalleAbierto, setDetalleAbierto] = useState(false)
+  const [cargandoDetalle, setCargandoDetalle] = useState(false)
+  const [pdfPendienteId, setPdfPendienteId] = useState(null)
 
   const recargar = () => {
     setError('')
@@ -50,6 +63,45 @@ export default function FacturasPage() {
     setAbonoMonto('')
   }
 
+  const abrirDetalle = async (idFactura) => {
+    setCargandoDetalle(true)
+    try {
+      const data = await obtenerDetalleFactura(idFactura)
+      setDetalle(data)
+      setDetalleAbierto(true)
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudieron cargar los detalles de la factura.'))
+    } finally {
+      setCargandoDetalle(false)
+    }
+  }
+
+  const cerrarDetalle = () => {
+    setDetalleAbierto(false)
+    setDetalle(null)
+  }
+
+  // Genera el PDF con los datos reales de la factura seleccionada.
+  // Reutiliza el detalle ya cargado cuando corresponde; solo lectura.
+  // jsPDF se carga bajo demanda para no incluirlo en el bundle principal.
+  const descargarPdf = async (idFactura) => {
+    setPdfPendienteId(idFactura)
+    try {
+      const [{ generarPdfFactura }, datos] = await Promise.all([
+        import('../../facturas/utils/facturaPdf'),
+        detalle && detalle.id_factura === idFactura
+          ? Promise.resolve(detalle)
+          : obtenerDetalleFactura(idFactura),
+      ])
+      const archivo = generarPdfFactura(datos)
+      toast.exito(`PDF descargado: ${archivo}`)
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudo generar el PDF de la factura.'))
+    } finally {
+      setPdfPendienteId(null)
+    }
+  }
+
   const registrarAbono = async () => {
     if (!facturaSeleccionada) return
     const monto = Number(abonoMonto)
@@ -73,11 +125,6 @@ export default function FacturasPage() {
     } finally {
       setCargando(false)
     }
-  }
-
-  const estadoFactura = (f) => {
-    if (f.cancelada || f.anulada) return { texto: 'Anulada', clase: 'estado--anulada' }
-    return { texto: 'Activa', clase: 'estado--activa' }
   }
 
   if (cargando && facturas.length === 0) {
@@ -131,7 +178,7 @@ export default function FacturasPage() {
               </thead>
               <tbody>
                 {facturas.map((f) => {
-                  const estado = estadoFactura(f)
+                  const estado = obtenerEstadoFactura(f)
                   const total = Number(f.total_cs) || 0
                   const abonos = f.pagos_factura?.reduce((sum, p) => sum + Number(p.abono_total || 0), 0) ?? 0
                   const saldo = total - abonos
@@ -151,17 +198,35 @@ export default function FacturasPage() {
                       </td>
                       <td>{new Date(f.fecha_creacion).toLocaleDateString('es-NI')}</td>
                       <td>
-                        {saldo > 0 && !f.cancelada && !f.anulada ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
                           <button
                             type="button"
-                            className="btn btn--primario btn--sm"
-                            onClick={() => abrirAbono(f.id_factura)}
+                            className="btn btn--secundario btn--sm"
+                            onClick={() => abrirDetalle(f.id_factura)}
+                            disabled={cargandoDetalle}
                           >
-                            Registrar abono
+                            Ver detalle
                           </button>
-                        ) : (
-                          <span className="texto-gris">Sin saldo</span>
-                        )}
+                          <button
+                            type="button"
+                            className="btn btn--secundario btn--sm"
+                            onClick={() => descargarPdf(f.id_factura)}
+                            disabled={pdfPendienteId === f.id_factura}
+                          >
+                            {pdfPendienteId === f.id_factura ? 'Generando…' : 'Descargar PDF'}
+                          </button>
+                          {puedeAbonarFactura(f, saldo) ? (
+                            <button
+                              type="button"
+                              className="btn btn--primario btn--sm"
+                              onClick={() => abrirAbono(f.id_factura)}
+                            >
+                              Registrar abono
+                            </button>
+                          ) : (
+                            <span className="texto-gris">Sin saldo</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   )
@@ -215,7 +280,7 @@ export default function FacturasPage() {
                 </div>
               )}
             </div>
-            <div className="modal__acciones">
+            <div className="acciones-modal">
               <button type="button" className="btn btn--secundario" onClick={cerrarAbono}>
                 Cancelar
               </button>
@@ -231,6 +296,201 @@ export default function FacturasPage() {
           </div>
         </div>
       )}
+
+      {/* Modal: Detalle de la factura */}
+      {detalleAbierto && detalle && (
+        <DetalleFacturaModal
+          detalle={detalle}
+          onCerrar={cerrarDetalle}
+          onDescargarPdf={() => descargarPdf(detalle.id_factura)}
+          generandoPdf={pdfPendienteId === detalle.id_factura}
+        />
+      )}
     </section>
+  )
+}
+
+function DetalleFacturaModal({ detalle, onCerrar, onDescargarPdf, generandoPdf }) {
+  const estado = obtenerEstadoFactura(detalle)
+  const articulos = normalizarArticulosFactura(detalle)
+  const { abonados, saldo } = calcularSaldoDesdeDetalle(detalle)
+  const tasa = Number(detalle.tasa_cambio) || 0
+  const cliente = detalle.cliente
+  const nombreCliente = [cliente?.nombres, cliente?.apellidos].filter(Boolean).join(' ')
+
+  return (
+    <div className="modal-fondo" onClick={onCerrar}>
+      <div
+        className="modal modal--lg"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Detalle de la factura ${detalle.num_factura ?? ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="modal__cabecera">
+          <h2>
+            Factura {detalle.num_factura || detalle.id_factura}{' '}
+            <span className={`badge ${estado.clase}`}>{estado.texto}</span>
+          </h2>
+          <button type="button" className="btn-icono" onClick={onCerrar} aria-label="Cerrar">
+            ×
+          </button>
+        </header>
+
+        <div className="modal__cuerpo">
+          {detalle.anulada && detalle.motivo_anulacion && (
+            <div className="alerta alerta--error" role="alert" style={{ marginBottom: '1rem' }}>
+              <span>Factura anulada: {detalle.motivo_anulacion}</span>
+            </div>
+          )}
+
+          <dl className="detalle-factura__grid">
+            <div className="detalle-factura__campo">
+              <dt>Fecha de emisión</dt>
+              <dd>{formatoFecha(detalle.fecha_creacion)}</dd>
+            </div>
+            <div className="detalle-factura__campo">
+              <dt>Tipo de pago</dt>
+              <dd>{detalle.tipo_pagos?.nombre || '—'}</dd>
+            </div>
+            <div className="detalle-factura__campo">
+              <dt>Cliente</dt>
+              <dd>
+                {nombreCliente || cliente?.empresa || '—'}
+                {cliente?.empresa && nombreCliente ? ` (${cliente.empresa})` : ''}
+              </dd>
+            </div>
+            <div className="detalle-factura__campo">
+              <dt>Contacto del cliente</dt>
+              <dd>{[cliente?.telefono, cliente?.direccion].filter(Boolean).join(' · ') || '—'}</dd>
+            </div>
+            <div className="detalle-factura__campo">
+              <dt>Vendedor</dt>
+              <dd>
+                {[detalle.perfiles?.nombre, detalle.perfiles?.apellidos].filter(Boolean).join(' ') || '—'}
+              </dd>
+            </div>
+            <div className="detalle-factura__campo">
+              <dt>Sucursal</dt>
+              <dd>{detalle.sucursal?.nombre_sucursal || '—'}</dd>
+            </div>
+            {tasa > 0 && (
+              <div className="detalle-factura__campo">
+                <dt>Tasa de cambio</dt>
+                <dd>C$ {tasa} por US$</dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="detalle-factura__seccion">
+            <h3>Artículos vendidos ({articulos.length})</h3>
+            {articulos.length === 0 ? (
+              <p className="detalle-factura__vacio">Esta factura no tiene artículos registrados.</p>
+            ) : (
+              <div className="tabla-contenedor">
+                <table className="tabla">
+                  <thead>
+                    <tr>
+                      <th scope="col">Imagen</th>
+                      <th scope="col">Artículo</th>
+                      <th scope="col" className="num">Cant.</th>
+                      <th scope="col" className="num">P. unitario</th>
+                      <th scope="col" className="num">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {articulos.map((a, indice) => (
+                      <tr key={detalle.det_ventas[indice]?.id_det_ventas ?? indice}>
+                        <td data-label="Imagen">
+                          <MiniaturaImagen src={a.imagen} nombre={a.nombre} tamano="sm" />
+                        </td>
+                        <td data-label="Artículo" className="td-principal">
+                          <strong>{a.nombre}</strong>
+                          <small className="consulta-detalle">
+                            {a.tipo}
+                            {a.serial ? ` · Serial: ${a.serial}` : ''}
+                            {a.detalle ? ` · ${a.detalle}` : ''}
+                          </small>
+                        </td>
+                        <td data-label="Cant." className="num">{a.cantidad}</td>
+                        <td data-label="P. unitario" className="num">{formatoMoneda(a.precioUnitario)}</td>
+                        <td data-label="Subtotal" className="num">{formatoMoneda(a.totalCs)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <dl className="detalle-factura__totales">
+            <div className="detalle-factura__total">
+              <dt>Subtotal</dt>
+              <dd>{formatoMoneda(detalle.subtotal_cs)}</dd>
+            </div>
+            <div className="detalle-factura__total">
+              <dt>IVA (15%)</dt>
+              <dd>{formatoMoneda(detalle.iva)}</dd>
+            </div>
+            <div className="detalle-factura__total detalle-factura__total--destacado">
+              <dt>Total C$</dt>
+              <dd>{formatoMoneda(detalle.total_cs)}</dd>
+            </div>
+            {tasa > 0 && (
+              <div className="detalle-factura__total">
+                <dt>Total US$</dt>
+                <dd>{formatoDolar(detalle.total_d)}</dd>
+              </div>
+            )}
+            <div className="detalle-factura__total">
+              <dt>Abonado</dt>
+              <dd>{formatoMoneda(abonados)}</dd>
+            </div>
+            <div className="detalle-factura__total">
+              <dt>Saldo pendiente</dt>
+              <dd>{formatoMoneda(saldo)}</dd>
+            </div>
+          </dl>
+
+          {detalle.pagos_factura?.length > 0 && (
+            <div className="detalle-factura__seccion">
+              <h3>Abonos registrados</h3>
+              <div className="tabla-contenedor">
+                <table className="tabla">
+                  <thead>
+                    <tr>
+                      <th scope="col">Fecha</th>
+                      <th scope="col" className="num">Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detalle.pagos_factura.map((p) => (
+                      <tr key={p.id_pago}>
+                        <td data-label="Fecha">{formatoFecha(p.fecha_creacion)}</td>
+                        <td data-label="Monto" className="num">{formatoMoneda(p.abono_total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="acciones-modal">
+          <button type="button" className="btn btn--secundario" onClick={onCerrar}>
+            Cerrar
+          </button>
+          <button
+            type="button"
+            className="btn btn--primario"
+            onClick={onDescargarPdf}
+            disabled={generandoPdf}
+          >
+            {generandoPdf ? 'Generando…' : 'Descargar PDF'}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }

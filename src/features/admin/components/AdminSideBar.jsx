@@ -148,6 +148,7 @@ const ENLACES = [
   { to: '/admin', etiqueta: 'Panel principal', icono: IconoPanel },
   { to: '/productos', etiqueta: 'Productos', icono: IconoInventario },
   { to: '/admin/inventario', etiqueta: 'Inventario', icono: IconoInventario },
+  { to: '/admin/componentes', etiqueta: 'Componentes', icono: IconoInventario },
   { to: '/admin/usuarios', etiqueta: 'Usuarios', icono: IconoUsuarios },
   { to: '/admin/sucursales', etiqueta: 'Sucursales', icono: IconoSucursales },
   { to: '/admin/compras', etiqueta: 'Compras', icono: IconoCompras },

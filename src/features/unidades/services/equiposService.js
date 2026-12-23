@@ -1,5 +1,5 @@
 import { supabase } from '../../../config/supabaseClient'
-import { TIPOS_PIEZA } from '../utils/componentes'
+import { embedsTecnicas, faltaFuentePoder } from '../utils/componentes'
 import { asegurarComponenteEditable, asegurarUnidadEditable } from './bloqueoService'
 
 const resultado = ({ data, error }) => {
@@ -21,10 +21,23 @@ export async function guardarEquipo(id, datos) {
   resultado(await supabase.from('productos_prearmado').update(datos).eq('id_prod_pre', id).select().single())
 }
 
+const consultaInstaladas = (idEquipo, incluirFuente) =>
+  supabase
+    .from('componentes')
+    .select(`*, ${embedsTecnicas(incluirFuente)}`)
+    .eq('id_prod_pre', idEquipo)
+    .eq('estado', true)
+    .order('id_componente')
+
+// Si fuente_poder aún no existe (script SQL pendiente), se reintenta sin ese embed.
+const cargarInstaladas = async (idEquipo) => {
+  const inicial = await consultaInstaladas(idEquipo, true)
+  return faltaFuentePoder(inicial.error) ? consultaInstaladas(idEquipo, false) : inicial
+}
+
 export async function cargarPiezas(idEquipo) {
-  const tablas = Object.values(TIPOS_PIEZA).filter((t) => t.tabla).map((t) => `${t.tabla}(*)`).join(', ')
   const [instaladas, inventario, marcas] = await Promise.all([
-    supabase.from('componentes').select(`*, ${tablas}`).eq('id_prod_pre', idEquipo).eq('estado', true).order('id_componente'),
+    cargarInstaladas(idEquipo),
     supabase.from('componentes').select('id_componente, nombre_componente, stock')
       .is('id_prod_pre', null).eq('estado', true).gt('stock', 0).order('nombre_componente'),
     supabase.from('marcas').select('id_marca, nombre').order('nombre'),

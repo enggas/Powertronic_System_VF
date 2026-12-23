@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { mensajeError } from '../../productos/utils/errores'
 import { formatoMoneda, normalizar } from '../../productos/utils/formato'
+import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { listarComponentesSueltos } from '../services/componentesService'
 import '../consultas.css'
 
@@ -93,6 +94,7 @@ export default function ComponentesPage() {
             <table className="tabla">
               <thead>
                 <tr>
+                  <th>Imagen</th>
                   <th>Componente</th>
                   <th>Tipo</th>
                   <th>Serial</th>
@@ -103,6 +105,9 @@ export default function ComponentesPage() {
               <tbody>
                 {visibles.map((c) => (
                   <tr key={c.id}>
+                    <td data-label="Imagen">
+                      <MiniaturaImagen src={c.imagen} nombre={c.nombre} tamano="md" />
+                    </td>
                     <td className="td-principal">
                       <strong>{c.nombre}</strong>
                       <small className="consulta-detalle">

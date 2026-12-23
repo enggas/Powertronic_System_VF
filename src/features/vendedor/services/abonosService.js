@@ -1,4 +1,9 @@
 import { supabase } from '../../../config/supabaseClient'
+import {
+  ESTADO_FACTURA,
+  obtenerEstadoFactura,
+  puedeAbonarFactura,
+} from '../utils/estadoFactura'
 
 const formatoMoneda = (valor) => Number(valor || 0)
 
@@ -52,7 +57,7 @@ export async function calcularSaldoFactura(idFactura) {
     saldo,
     cancelada: factura.cancelada,
     anulada: factura.anulada,
-    puedeAbonar: !factura.anulada && saldo > 0,
+    puedeAbonar: puedeAbonarFactura(factura, saldo),
   }
 }
 
@@ -70,7 +75,14 @@ export async function crearAbono(idFactura, monto) {
   const saldo = await calcularSaldoFactura(idFactura)
 
   if (!saldo.puedeAbonar) {
-    throw new Error('Esta factura no tiene saldo pendiente o está anulada.')
+    const estado = obtenerEstadoFactura(saldo)
+    if (estado.clave === ESTADO_FACTURA.ANULADA) {
+      throw new Error('No se puede abonar a una factura anulada.')
+    }
+    if (estado.clave === ESTADO_FACTURA.CANCELADA) {
+      throw new Error('No se puede abonar a una factura cancelada: ya fue pagada por completo.')
+    }
+    throw new Error('Esta factura no tiene saldo pendiente.')
   }
 
   if (montoNumerico > saldo.saldo) {
@@ -138,7 +150,7 @@ export async function actualizarAbono(idPago, nuevoMonto) {
   // Calcular el saldo actual de la factura
   const saldo = await calcularSaldoFactura(idFactura)
 
-  if (saldo.cancelada || saldo.anulada) {
+  if (obtenerEstadoFactura(saldo).clave !== ESTADO_FACTURA.PENDIENTE) {
     throw new Error('No se puede editar un abono de una factura anulada o cancelada.')
   }
 

@@ -462,51 +462,8 @@ export async function listarFacturasAdmin({ idSucursal } = {}) {
   return data ?? []
 }
 
-export async function obtenerDetalleFactura(idFactura) {
-  // 1. Obtener factura con relaciones directas
-  const { data: factura, error } = await supabase
-    .from('factura')
-    .select(`
-      *,
-      cliente(nombres, apellidos, empresa, telefono, direccion),
-      perfiles(nombre, apellidos),
-      sucursal(nombre_sucursal),
-      tipo_pagos(nombre)
-    `)
-    .eq('id_factura', idFactura)
-    .single()
-
-  if (error) throw error
-
-  // 2. Obtener ventas de esta factura
-  const { data: ventas, error: errorVentas } = await supabase
-    .from('ventas')
-    .select('id_venta')
-    .eq('id_factura', idFactura)
-  if (errorVentas) throw errorVentas
-
-  const ventaIds = (ventas ?? []).map(v => v.id_venta)
-
-  // 3. Obtener det_ventas de esas ventas
-  let detVentas = []
-  if (ventaIds.length > 0) {
-    const { data, error: errorDetalle } = await supabase
-      .from('det_ventas')
-      .select(`
-        id_det_ventas, cantidad, total_cs, total_d,
-        producto(nombre_prod, codigo_serial),
-        componentes(nombre_componente, codigo_serial),
-        productos_prearmado(codigo_serial),
-        monitores(codigo_serial, pulgadas),
-        mouse(codigounico, forma, tipo, observacion, color_info:color(nombre))
-      `)
-      .in('id_venta', ventaIds)
-    if (errorDetalle) throw errorDetalle
-    detVentas = data ?? []
-  }
-
-  return { ...factura, det_ventas: detVentas }
-}
+// obtenerDetalleFactura vive en features/facturas/services/facturaService.js
+// (compartido entre los módulos de administrador y vendedor).
 
 export async function anularFactura(idFactura, motivo) {
   const { error } = await supabase
@@ -559,16 +516,18 @@ function estadoDeBooleans(e) {
 }
 
 export async function listarReparaciones({ idSucursal, estado } = {}) {
+  // El técnico real de la orden es reparaciones.id_tecnico (FK hacia perfiles);
+  // antes se tomaba erróneamente el vendedor de la factura vinculada.
+  // El cliente también vive en reparaciones.id_cliente: las órdenes del taller
+  // pueden no tener factura asociada.
   const { data: reparaciones, error } = await supabase
     .from('reparaciones')
     .select(`
-      id_reparacion, id_factura, costo_cs, costo_d, fecha_orden, fecha_entrega,
-      factura(
-        id_factura, id_cliente, id_vendedor, id_sucursal,
-        cliente(nombres, apellidos),
-        perfiles(nombre, apellidos),
-        sucursal(nombre_sucursal)
-      )
+      id_reparacion, id_factura, id_cliente, id_tecnico, costo_cs, costo_d,
+      fecha_orden, fecha_entrega, datos_equipo, problema_reportado, accesorios,
+      cliente(cliente_id, nombres, apellidos, empresa, telefono),
+      tecnico:perfiles!reparaciones_id_tecnico_fkey(nombre, apellidos),
+      factura(id_factura, num_factura, id_sucursal, sucursal(nombre_sucursal))
     `)
     .order('fecha_orden', { ascending: false })
 
@@ -586,12 +545,9 @@ export async function listarReparaciones({ idSucursal, estado } = {}) {
     return {
       ...r,
       estado: mapaEstado[r.id_reparacion] ?? 'pendiente',
-      id_sucursal: fact.id_sucursal,
-      id_cliente: fact.id_cliente,
-      id_tecnico: fact.id_vendedor,
-      cliente: fact.cliente,
-      tecnico: fact.perfiles,
-      sucursal: fact.sucursal,
+      id_sucursal: fact.id_sucursal ?? null,
+      sucursal: fact.sucursal ?? null,
+      num_factura: fact.num_factura ?? null,
     }
   })
 
@@ -607,9 +563,16 @@ export async function listarReparaciones({ idSucursal, estado } = {}) {
 }
 
 export async function obtenerReparacion(id) {
+  // Incluye cliente, técnico asignado y sucursal (vía factura) para que el
+  // detalle muestre información real y no solo las columnas de reparaciones.
   const { data: reparacion, error } = await supabase
     .from('reparaciones')
-    .select('*')
+    .select(`
+      *,
+      cliente(cliente_id, nombres, apellidos, empresa, telefono, direccion),
+      tecnico:perfiles!reparaciones_id_tecnico_fkey(nombre, apellidos),
+      factura(id_factura, num_factura, id_sucursal, sucursal(nombre_sucursal))
+    `)
     .eq('id_reparacion', id)
     .single()
 
@@ -622,9 +585,14 @@ export async function obtenerReparacion(id) {
   if (errorEstados) throw errorEstados
   const estado = estados && estados.length ? estadoDeBooleans(estados[0]) : 'pendiente'
 
+  // Repuestos utilizados: el nombre y serial del componente referenciado por
+  // det_reparaciones.id_repuesto (FK hacia componentes).
   const { data: detalles, error: errorDetalles } = await supabase
     .from('det_reparaciones')
-    .select('*')
+    .select(`
+      *,
+      repuesto:componentes(nombre_componente, codigo_serial)
+    `)
     .eq('id_reparacion', id)
   if (errorDetalles) throw errorDetalles
 
@@ -637,12 +605,27 @@ export async function obtenerReparacion(id) {
     .limit(1)
   if (errorDiagnostico) throw errorDiagnostico
 
-  return { 
-    ...reparacion, 
-    estado, 
-    detalle_reparacion: detalles ?? [], 
-    diagnostico: diagnostico && diagnostico.length ? diagnostico[0] : null 
+  const fact = reparacion.factura ?? {}
+
+  return {
+    ...reparacion,
+    estado,
+    id_sucursal: fact.id_sucursal ?? null,
+    sucursal: fact.sucursal ?? null,
+    num_factura: fact.num_factura ?? null,
+    detalle_reparacion: detalles ?? [],
+    diagnostico: diagnostico && diagnostico.length ? diagnostico[0] : null,
   }
+}
+
+// Actualiza la fecha de entrega registrada en la orden (solo lectura de
+// estado; no altera el flujo de estados del módulo técnico).
+export async function actualizarFechaEntregaReparacion(id, fecha) {
+  const { error } = await supabase
+    .from('reparaciones')
+    .update({ fecha_entrega: fecha ? new Date(fecha).toISOString() : null })
+    .eq('id_reparacion', id)
+  if (error) throw error
 }
 
 export async function cambiarEstadoReparacion(id, nuevoEstado) {

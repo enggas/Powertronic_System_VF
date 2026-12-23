@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../../config/supabaseClient'
 import { mensajeError } from '../../productos/utils/errores'
 import { formatoMoneda, normalizar } from '../../productos/utils/formato'
+import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { useSesion } from '../../auth/hooks/useSession'
 import '../consultas.css'
 
@@ -109,6 +110,7 @@ export default function ProductosVendedorPage() {
             <table className="tabla">
               <thead>
                 <tr>
+                  <th scope="col">Imagen</th>
                   <th scope="col">Producto</th>
                   <th scope="col">Tipo</th>
                   <th scope="col">Categoría</th>
@@ -120,6 +122,9 @@ export default function ProductosVendedorPage() {
               <tbody>
                 {visibles.map((p) => (
                   <tr key={p.id_producto}>
+                    <td data-label="Imagen">
+                      <MiniaturaImagen src={p.imagen} nombre={p.nombre_prod} tamano="md" />
+                    </td>
                     <td className="td-principal" data-label="Producto">
                       <strong>{p.nombre_prod}</strong>
                       <br />
@@ -163,6 +168,7 @@ async function listarProductosActivos() {
       stock,
       estado,
       prearmado,
+      imagen,
       categoria_producto(nombre),
       marcas(nombre),
       monitores(id_monitor),

@@ -1,21 +1,25 @@
 import { supabase } from '../../../config/supabaseClient'
-import { TIPOS_PIEZA, tipoDePieza } from '../../unidades/utils/componentes'
+import { TIPOS_PIEZA, tipoDePieza, embedsTecnicas, faltaFuentePoder } from '../../unidades/utils/componentes'
 import { asegurarComponenteEditable } from '../../unidades/services/bloqueoService'
 
-const TABLAS = Object.values(TIPOS_PIEZA)
-  .filter((t) => t.tabla)
-  .map((t) => `${t.tabla}(*)`)
-  .join(', ')
-
-// Componentes sueltos (no instalados en un equipo) y con existencias
-export async function listarComponentesSueltos() {
-  const { data, error } = await supabase
+const consultaSueltos = (incluirFuente) =>
+  supabase
     .from('componentes')
-    .select(`id_componente, nombre_componente, codigo_serial, precio_venta, stock, marcas(nombre), ${TABLAS}`)
+    .select(`id_componente, nombre_componente, codigo_serial, precio_venta, stock, imagen, marcas(nombre), ${embedsTecnicas(incluirFuente)}`)
     .is('id_prod_pre', null)
     .eq('estado', true)
     .gt('stock', 0)
     .order('nombre_componente')
+
+// Componentes sueltos (no instalados en un equipo) y con existencias
+export async function listarComponentesSueltos() {
+  let { data, error } = await consultaSueltos(true)
+
+  // Si la tabla fuente_poder aún no existe (script SQL pendiente de ejecutar),
+  // se reintenta sin ese embed en lugar de romper el listado del vendedor.
+  if (faltaFuentePoder(error)) {
+    ;({ data, error } = await consultaSueltos(false))
+  }
 
   if (error) throw error
 
@@ -31,6 +35,7 @@ export async function listarComponentesSueltos() {
       stock: c.stock,
       tipo: def.etiqueta,
       specs: def.campos.map(([campo]) => fila?.[campo]).filter(Boolean).join(' · '),
+      imagen: c.imagen || '',
     }
   })
 }

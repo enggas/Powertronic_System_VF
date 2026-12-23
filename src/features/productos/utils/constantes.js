@@ -20,52 +20,9 @@ export const PUERTOS_MONITOR = [
   { campo: 'Cargador', etiqueta: 'Incluye cargador' },
 ]
 
-// "tabla" = tabla de especificaciones en la BD; "campos" = columnas de esa tabla
-export const TIPOS_COMPONENTE = [
-  {
-    valor: 'cpu',
-    etiqueta: 'Procesador (CPU)',
-    tabla: 'cpu',
-    campos: [
-      { campo: 'arquitectura', etiqueta: 'Arquitectura / socket', tipo: 'text', placeholder: 'Ej. AM5, LGA1700' },
-      { campo: 'ghz', etiqueta: 'Frecuencia (GHz)', tipo: 'number', step: '0.01', sufijo: ' GHz' },
-    ],
-  },
-  {
-    valor: 'motherboard',
-    etiqueta: 'Tarjeta madre',
-    tabla: 'motherboard',
-    campos: [{ campo: 'arquitectura', etiqueta: 'Arquitectura / chipset', tipo: 'text', placeholder: 'Ej. B650, Z790' }],
-  },
-  {
-    valor: 'ram',
-    etiqueta: 'Memoria RAM',
-    tabla: 'memoria_ram',
-    campos: [
-      { campo: 'capacidad', etiqueta: 'Capacidad (GB)', tipo: 'number', step: '1', entero: true, sufijo: ' GB' },
-      { campo: 'tipo', etiqueta: 'Tipo', tipo: 'text', placeholder: 'Ej. DDR4, DDR5' },
-    ],
-  },
-  {
-    valor: 'disco',
-    etiqueta: 'Almacenamiento',
-    tabla: 'discos_duros',
-    campos: [
-      { campo: 'almacenamiento', etiqueta: 'Capacidad (GB)', tipo: 'number', step: '1', entero: true, sufijo: ' GB' },
-      { campo: 'tipo', etiqueta: 'Tipo', tipo: 'text', placeholder: 'Ej. SSD NVMe, HDD' },
-    ],
-  },
-  {
-    valor: 'gpu',
-    etiqueta: 'Tarjeta de video',
-    tabla: 'gpu',
-    campos: [
-      { campo: 'vram', etiqueta: 'VRAM (GB)', tipo: 'number', step: '0.5', sufijo: ' GB' },
-      { campo: 'bus', etiqueta: 'Bus', tipo: 'text', placeholder: 'Ej. PCIe 4.0 x16' },
-    ],
-  },
-  { valor: 'otro', etiqueta: 'Otro (fuente, case, etc.)', tabla: null, campos: [] },
-]
+// "tabla" = tabla de especificaciones en la BD; "campos" = columnas de esa tabla.
+// El catálogo vive en un solo lugar y se comparte con inventario y equipos.
+export { TIPOS_COMPONENTE } from '../../unidades/utils/componentes'
 
 export const STOCK_BAJO = 3
 export const BUCKET_IMAGENES = 'productos'

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useToast } from '../../admin/hooks/useToast'
 import { formatoMoneda, normalizar } from '../../productos/utils/formato'
+import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { mensajeError } from '../../productos/utils/errores'
 import {
   crearVenta,
@@ -321,12 +322,15 @@ export default function NuevaVentaPage() {
                 {resultados.map((a) => (
                   <li key={a.clave}>
                     <button type="button" className="venta-resultado" onClick={() => agregar(a)}>
-                      <span className="venta-resultado__info">
-                        <strong>{a.nombre}</strong>
-                        <small>
-                          {[a.serial && `Serial: ${a.serial}`, a.detalle].filter(Boolean).join(' · ') ||
-                            'Sin serial'}
-                        </small>
+                      <span className="venta-resultado__imagen">
+                        <MiniaturaImagen src={a.imagen} nombre={a.nombre} tamano="sm" />
+                        <span className="venta-resultado__info">
+                          <strong>{a.nombre}</strong>
+                          <small>
+                            {[a.serial && `Serial: ${a.serial}`, a.detalle].filter(Boolean).join(' · ') ||
+                              'Sin serial'}
+                          </small>
+                        </span>
                       </span>
                       <span className="venta-resultado__meta">
                         <span className="badge badge--azul">{ETIQUETA_TIPO[a.tipo]}</span>

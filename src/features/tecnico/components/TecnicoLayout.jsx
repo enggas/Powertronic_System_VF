@@ -4,7 +4,9 @@ import Icono from '../../admin/components/Icono'
 import { ROLES_TECNICO, MENU_TECNICO } from '../../auth/utils/rolesConfig'
 import '../tecnico.css'
 
-const ENLACES = MENU_TECNICO.filter((e) => e.icono !== 'inicio')
+// Incluye la entrada "Inicio" (/tecnico, TecnicoInicioPage) que antes se
+// ocultaba del menú lateral.
+const ENLACES = MENU_TECNICO
 
 export default function TecnicoLayout() {
   const { perfil, rol, cerrarSesion } = useSesion()

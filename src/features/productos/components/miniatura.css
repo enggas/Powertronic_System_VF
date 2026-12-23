@@ -1,0 +1,53 @@
+/* Miniatura de imagen para listados y tarjetas.
+   Se importa desde MiniaturaImagen.jsx para que esté disponible en todos
+   los módulos (admin, vendedor, técnico) sin duplicar estilos. */
+.miniatura {
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 8px;
+  border: 1px solid var(--gris-200);
+  background: var(--azul-50);
+  flex-shrink: 0;
+}
+.miniatura--sm {
+  width: 36px;
+  height: 36px;
+}
+.miniatura--md {
+  width: 48px;
+  height: 48px;
+}
+.miniatura--lg {
+  width: 96px;
+  height: 96px;
+}
+.miniatura--vacia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--azul-100), var(--azul-50));
+  color: var(--azul-800);
+  font-weight: 700;
+}
+.miniatura--sm.miniatura--vacia {
+  font-size: 0.85rem;
+}
+.miniatura--md.miniatura--vacia {
+  font-size: 1.05rem;
+}
+.miniatura--lg.miniatura--vacia {
+  font-size: 1.8rem;
+}
+
+/* Fila de tabla con miniatura + texto */
+.celda-articulo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.celda-articulo__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
