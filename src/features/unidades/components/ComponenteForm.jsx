@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Campo from '../../productos/components/Campo'
+import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { TIPOS_PIEZA, tipoDePieza } from '../utils/componentes'
 
 const vacio = (v) => v === '' || v === null || v === undefined
@@ -105,6 +106,12 @@ export default function ComponenteForm({
 
   return (
     <form className="tarjeta" onSubmit={enviar}>
+      {f.imagen && (
+        <div className="campo" style={{ marginBottom: '1rem' }}>
+          <span className="campo__etiqueta">Imagen del componente</span>
+          <MiniaturaImagen src={f.imagen} nombre={f.nombre_componente} tamano="lg" />
+        </div>
+      )}
       <fieldset className="form-lectura" disabled={soloLectura}>
         <div className="grid grid--2">
           <Campo id="pza-tipo" etiqueta="Tipo de pieza">

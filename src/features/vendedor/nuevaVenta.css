@@ -64,6 +64,12 @@ fieldset.venta__bloque .venta__titulo + * {
   border-color: var(--azul-700);
   background: var(--azul-50);
 }
+.venta-resultado__imagen {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
 .venta-resultado__info strong {
   display: block;
   color: var(--gris-900);

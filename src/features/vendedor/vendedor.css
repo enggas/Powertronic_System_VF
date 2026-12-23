@@ -182,3 +182,87 @@
   flex-wrap: wrap;
   align-items: center;
 }
+
+/* ---------- Badges de estado de factura (mismo criterio que admin) ---------- */
+.estado--activa {
+  background: var(--exito-bg);
+  color: var(--exito);
+}
+.estado--cancelada {
+  background: var(--error-bg);
+  color: var(--error);
+}
+.estado--anulada {
+  background: var(--aviso-bg);
+  color: var(--aviso);
+}
+.estado--pendiente {
+  background: var(--azul-100);
+  color: var(--azul-800);
+}
+.texto-gris {
+  color: var(--gris-500);
+  font-size: 0.85rem;
+}
+
+/* ---------- Detalle de factura ---------- */
+.detalle-factura__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.detalle-factura__campo dt {
+  font-size: 0.8rem;
+  color: var(--gris-500);
+  margin-bottom: 0.15rem;
+}
+.detalle-factura__campo dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--gris-900);
+}
+.detalle-factura__totales {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--gris-200);
+}
+.detalle-factura__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.detalle-factura__total dt {
+  color: var(--gris-500);
+  font-size: 0.9rem;
+}
+.detalle-factura__total dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.detalle-factura__total--destacado dd {
+  color: var(--azul-900);
+  font-size: 1.1rem;
+}
+.detalle-factura__seccion {
+  margin-top: 1.25rem;
+}
+.detalle-factura__seccion h3 {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+.detalle-factura__vacio {
+  color: var(--gris-500);
+  font-style: italic;
+}
+@media (max-width: 640px) {
+  .detalle-factura__grid,
+  .detalle-factura__totales {
+    grid-template-columns: 1fr;
+  }
+}

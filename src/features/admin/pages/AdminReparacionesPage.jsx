@@ -7,6 +7,7 @@ import {
   obtenerReparacion,
   cambiarEstadoReparacion,
   editarCostosReparacion,
+  actualizarFechaEntregaReparacion,
   ESTADOS_REPARACION,
   listarSucursales,
 } from '../services/adminService'
@@ -127,6 +128,14 @@ export default function AdminReparacionesPage() {
         costoCs,
         costoD
       )
+
+      // La fecha de entrega editada a mano prevalece sobre la automática.
+      const fechaOriginal = reparacionSeleccionada.fecha_entrega
+        ? reparacionSeleccionada.fecha_entrega.slice(0, 10)
+        : ''
+      if (fechaEntrega !== fechaOriginal) {
+        await actualizarFechaEntregaReparacion(reparacionSeleccionada.id_reparacion, fechaEntrega || null)
+      }
 
       toast.exito('Cambios guardados correctamente.')
       cerrarDetalle()
@@ -258,7 +267,7 @@ export default function AdminReparacionesPage() {
                       <strong>#{r.id_reparacion}</strong>
                     </td>
                     <td data-label="Equipo">
-                      {r.datos_producto || 'Sin equipo especificado'}
+                      {r.datos_equipo || 'Sin equipo especificado'}
                     </td>
                     <td data-label="Cliente">{clienteNombre}</td>
                     <td data-label="Técnico">{tecnicoNombre}</td>
@@ -324,6 +333,38 @@ export default function AdminReparacionesPage() {
                 <div>
                   <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.25rem' }}>Fecha de entrega</p>
                   <p>{reparacionSeleccionada.fecha_entrega ? formatoFecha(reparacionSeleccionada.fecha_entrega) : '—'}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Equipo, problema reportado y accesorios (datos reales de recepcion) */}
+            <div className="campo" style={{ marginBottom: '1rem' }}>
+              <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>
+                Equipo y motivo de la reparación
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Equipo</p>
+                  <p style={{ whiteSpace: 'pre-wrap' }}>{reparacionSeleccionada.datos_equipo || '—'}</p>
+                </div>
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Problema reportado</p>
+                  <p style={{ whiteSpace: 'pre-wrap' }}>{reparacionSeleccionada.problema_reportado || '—'}</p>
+                </div>
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Accesorios recibidos</p>
+                  <p style={{ whiteSpace: 'pre-wrap' }}>{reparacionSeleccionada.accesorios || '—'}</p>
+                </div>
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Factura / Sucursal</p>
+                  <p>
+                    {reparacionSeleccionada.num_factura
+                      ? `Factura ${reparacionSeleccionada.num_factura}`
+                      : 'Sin factura asociada'}
+                    {reparacionSeleccionada.sucursal?.nombre_sucursal
+                      ? ` · ${reparacionSeleccionada.sucursal.nombre_sucursal}`
+                      : ''}
+                  </p>
                 </div>
               </div>
             </div>
@@ -411,25 +452,57 @@ export default function AdminReparacionesPage() {
             </div>
 
             <div className="campo" style={{ marginTop: '1rem' }}>
-              <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>Diagnóstico y repuestos utilizados</p>
+              <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>
+                Solución aplicada y repuestos utilizados
+              </p>
               {reparacionSeleccionada.detalle_reparacion && reparacionSeleccionada.detalle_reparacion.length > 0 ? (
                 <table className="tabla" style={{ width: '100%', marginTop: '0.5rem' }}>
                   <thead>
                     <tr>
-                      <th scope="col">Detalle</th>
+                      <th scope="col">Solución / Trabajo realizado</th>
                       <th scope="col">Repuesto</th>
-                      <th scope="col" className="num">Costo (C$)</th>
+                      <th scope="col" className="num">Cantidad</th>
+                      <th scope="col" className="num">Costo unit. (C$)</th>
+                      <th scope="col" className="num">Subtotal (C$)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {reparacionSeleccionada.detalle_reparacion.map((d) => (
-                      <tr key={d.id_det_reparacion}>
-                        <td data-label="Detalle">{d.det_reparacion || '—'}</td>
-                        <td data-label="Repuesto">{d.id_repuesto ? `Componente #${d.id_repuesto}` : '—'}</td>
-                        <td data-label="Costo (C$)" className="num">{formatoMoneda(d.costo_repuesto_cs)}</td>
-                      </tr>
-                    ))}
+                    {reparacionSeleccionada.detalle_reparacion.map((d) => {
+                      const cantidad = Number(d.cantidad) || 1
+                      const costoUnitario = Number(d.costo_repuesto_cs) || 0
+                      const repuesto = d.repuesto
+                        ? `${d.repuesto.nombre_componente}${d.repuesto.codigo_serial ? ` (${d.repuesto.codigo_serial})` : ''}`
+                        : d.id_repuesto
+                          ? `Componente #${d.id_repuesto}`
+                          : '—'
+                      return (
+                        <tr key={d.id_det_reparacion}>
+                          <td data-label="Solución / Trabajo realizado">
+                            {d.det_reparacion || d.datos_producto || '—'}
+                          </td>
+                          <td data-label="Repuesto">{repuesto}</td>
+                          <td data-label="Cantidad" className="num">{cantidad}</td>
+                          <td data-label="Costo unit. (C$)" className="num">{formatoMoneda(costoUnitario)}</td>
+                          <td data-label="Subtotal (C$)" className="num">{formatoMoneda(cantidad * costoUnitario)}</td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: 'right', fontWeight: '600' }}>
+                        Total repuestos
+                      </td>
+                      <td className="num" style={{ fontWeight: '700' }}>
+                        {formatoMoneda(
+                          reparacionSeleccionada.detalle_reparacion.reduce(
+                            (suma, d) => suma + (Number(d.cantidad) || 1) * (Number(d.costo_repuesto_cs) || 0),
+                            0,
+                          ),
+                        )}
+                      </td>
+                    </tr>
+                  </tfoot>
                 </table>
               ) : (
                 <p style={{ color: 'var(--gris-500)', fontStyle: 'italic' }}>Sin repuestos registrados.</p>

@@ -5,7 +5,7 @@ import { asegurarComponenteEditable } from '../../unidades/services/bloqueoServi
 const consultaSueltos = (incluirFuente) =>
   supabase
     .from('componentes')
-    .select(`id_componente, nombre_componente, codigo_serial, precio_venta, stock, marcas(nombre), ${embedsTecnicas(incluirFuente)}`)
+    .select(`id_componente, nombre_componente, codigo_serial, precio_venta, stock, imagen, marcas(nombre), ${embedsTecnicas(incluirFuente)}`)
     .is('id_prod_pre', null)
     .eq('estado', true)
     .gt('stock', 0)
@@ -35,6 +35,7 @@ export async function listarComponentesSueltos() {
       stock: c.stock,
       tipo: def.etiqueta,
       specs: def.campos.map(([campo]) => fila?.[campo]).filter(Boolean).join(' · '),
+      imagen: c.imagen || '',
     }
   })
 }

@@ -7,6 +7,20 @@ const resultado = ({ data, error }) => {
   return data
 }
 
+// Mapa id_producto -> imagen, para resolver imágenes de artículos que vienen
+// de vistas (v_equipos) y no pueden usar un embed. Devuelve un Map vacío si
+// no hay ids o si la consulta falla (degrada a la imagen predeterminada).
+async function mapaImagenesPorProducto(ids) {
+  const unicos = [...new Set(ids)]
+  if (unicos.length === 0) return new Map()
+  const { data, error } = await supabase
+    .from('producto')
+    .select('id_producto, imagen')
+    .in('id_producto', unicos)
+  if (error) return new Map()
+  return new Map((data ?? []).map((p) => [p.id_producto, p.imagen]))
+}
+
 // ==================== CLIENTES ====================
 
 export async function listarClientes() {
@@ -40,20 +54,20 @@ export async function listarArticulosVenta() {
   const [productos, componentes, equipos, monitores, mouses] = await Promise.all([
     supabase
       .from('producto')
-      .select('id_producto, codigo_serial, nombre_prod, precio_venta, stock, prearmado, categoria_producto(tipo_registro), monitores(id_monitor), mouse(id)')
+      .select('id_producto, codigo_serial, nombre_prod, precio_venta, stock, prearmado, imagen, categoria_producto(tipo_registro), monitores(id_monitor), mouse(id)')
       .eq('estado', true)
       .gt('stock', 0)
       .order('nombre_prod'),
     supabase
       .from('componentes')
-      .select('id_componente, codigo_serial, nombre_componente, precio_venta, stock')
+      .select('id_componente, codigo_serial, nombre_componente, precio_venta, stock, imagen')
       .eq('estado', true)
       .is('id_prod_pre', null)
       .gt('stock', 0)
       .order('nombre_componente'),
     supabase
       .from('v_equipos')
-      .select('id_prod_pre, codigo_serial, nombre_prod, precio_venta, num_componentes')
+      .select('id_prod_pre, id_producto, codigo_serial, nombre_prod, precio_venta, num_componentes')
       .eq('estado', 'disponible')
       .order('nombre_prod'),
     supabase
@@ -63,7 +77,7 @@ export async function listarArticulosVenta() {
       .order('nombre_prod'),
     supabase
       .from('mouse')
-      .select('id, codigounico, forma, tipo, producto(nombre_prod, precio_venta, estado), color_info:color(nombre)')
+      .select('id, codigounico, forma, tipo, producto(nombre_prod, precio_venta, estado, imagen), color_info:color(nombre)')
       .eq('estado', 'disponible')
       .order('id'),
   ])
@@ -76,6 +90,15 @@ export async function listarArticulosVenta() {
       (p.categoria_producto?.tipo_registro ?? 'general') === 'general',
   )
 
+  // v_equipos es una vista (sin relación de clave foránea), por lo que no
+  // admite el embed producto(imagen). Se resuelven las imágenes de los equipos
+  // con una única consulta batch a producto usando el id_producto que expone
+  // la vista. Si falla, los equipos muestran la imagen predeterminada.
+  const equiposLista = resultado(equipos)
+  const imagenesEquipos = await mapaImagenesPorProducto(
+    equiposLista.map((e) => e.id_producto).filter(Boolean),
+  )
+
   return [
     ...generales.map((p) => ({
       clave: `producto-${p.id_producto}`,
@@ -86,6 +109,7 @@ export async function listarArticulosVenta() {
       detalle: '',
       precio: numero(p.precio_venta),
       stock: p.stock,
+      imagen: p.imagen || '',
     })),
     ...resultado(componentes).map((c) => ({
       clave: `componente-${c.id_componente}`,
@@ -96,8 +120,9 @@ export async function listarArticulosVenta() {
       detalle: '',
       precio: numero(c.precio_venta),
       stock: c.stock,
+      imagen: c.imagen || '',
     })),
-    ...resultado(equipos).map((e) => ({
+    ...equiposLista.map((e) => ({
       clave: `equipo-${e.id_prod_pre}`,
       tipo: 'equipo',
       id: e.id_prod_pre,
@@ -106,6 +131,7 @@ export async function listarArticulosVenta() {
       detalle: `${e.num_componentes} componentes`,
       precio: numero(e.precio_venta),
       stock: 1,
+      imagen: imagenesEquipos.get(e.id_producto) || '',
     })),
     ...resultado(monitores).map((m) => ({
       clave: `monitor-${m.id_monitor}`,
@@ -116,6 +142,7 @@ export async function listarArticulosVenta() {
       detalle: m.pulgadas ? `${m.pulgadas}"` : '',
       precio: numero(m.precio_venta),
       stock: 1,
+      imagen: '',
     })),
     ...resultado(mouses)
       .filter((m) => m.producto?.estado)
@@ -128,6 +155,7 @@ export async function listarArticulosVenta() {
         detalle: [m.forma, m.tipo, m.color_info?.nombre].filter(Boolean).join(' · '),
         precio: numero(m.producto?.precio_venta),
         stock: 1,
+        imagen: m.producto?.imagen || '',
       })),
   ]
 }

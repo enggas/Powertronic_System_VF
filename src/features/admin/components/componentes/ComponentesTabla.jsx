@@ -1,6 +1,7 @@
 import { etiquetaTipoComponente, TIPOS_PIEZA, tipoDePieza } from '../../../unidades/utils/componentes'
 import { formatoMoneda } from '../../../productos/utils/formato'
 import { MENSAJE_UNIDAD_BLOQUEADA } from '../../../unidades/services/bloqueoService'
+import MiniaturaImagen from '../../../productos/components/MiniaturaImagen'
 
 function resumenSpecs(componente) {
   const def = TIPOS_PIEZA[tipoDePieza(componente)]
@@ -35,6 +36,7 @@ export default function ComponentesTabla({
       <table className="tabla">
         <thead>
           <tr>
+            <th scope="col">Imagen</th>
             <th scope="col">Componente</th>
             <th scope="col">Tipo</th>
             <th scope="col">Sucursal</th>
@@ -50,6 +52,9 @@ export default function ComponentesTabla({
             const specs = resumenSpecs(c)
             return (
               <tr key={c.id_componente}>
+                <td data-label="Imagen">
+                  <MiniaturaImagen src={c.imagen} nombre={c.nombre_componente} tamano="md" />
+                </td>
                 <td className="td-principal" data-label="Componente">
                   <strong>{c.nombre_componente}</strong>
                   <br />

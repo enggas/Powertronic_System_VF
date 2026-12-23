@@ -5,17 +5,20 @@ import Modal from '../components/Modal'
 import ConfirmModal from '../components/ConfirmModal'
 import {
   listarFacturasAdmin,
-  obtenerDetalleFactura,
   anularFactura,
   listarAbonosFactura,
   crearAbonoFactura,
   listarSucursales,
 } from '../services/adminService'
+import { obtenerDetalleFactura } from '../../facturas/services/facturaService'
+import { normalizarArticulosFactura } from '../../facturas/utils/articulosFactura'
+import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { formatoMoneda, formatoFecha } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
 import '../admin.css'
 
-const detalleMouse = (m) => [m?.forma, m?.tipo, m?.color_info?.nombre].filter(Boolean).join(' · ')
+const dolares = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const formatoDolar = (valor) => dolares.format(Number(valor) || 0)
 
 export default function AdminFacturasPage() {
   const toast = useToast()
@@ -91,6 +94,9 @@ export default function AdminFacturasPage() {
         obtenerDetalleFactura(factura.id_factura),
         listarAbonosFactura(factura.id_factura),
       ])
+      // El detalle (con det_ventas, cliente, vendedor, sucursal y tipo de pago)
+      // reemplaza a la fila de la lista para que el modal muestre los artículos.
+      setFacturaSeleccionada(detalle)
       setAbonos(abonosData ?? [])
       // Calcular saldo simplificado
       const total = Number(detalle.total_cs || 0)
@@ -188,6 +194,9 @@ export default function AdminFacturasPage() {
       </section>
     )
   }
+
+  // Artículos de la factura en visualización, normalizados desde det_ventas
+  const articulosModal = normalizarArticulosFactura(facturaSeleccionada)
 
   return (
     <section className="modulo">
@@ -324,18 +333,26 @@ export default function AdminFacturasPage() {
                 <div>
                   <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.25rem' }}>Cliente</p>
                   <p>
-                    {facturaSeleccionada.cliente?.nombres || ''}
-                    {facturaSeleccionada.cliente?.apellidos ? ` ${facturaSeleccionada.cliente.apellidos}` : ''}
-                    {facturaSeleccionada.cliente?.empresa ? ` — ${facturaSeleccionada.cliente.empresa}` : ''}
-                    || '—'
+                    {(() => {
+                      const c = facturaSeleccionada.cliente
+                      const nombre = [c?.nombres, c?.apellidos].filter(Boolean).join(' ')
+                      return (
+                        <>
+                          {nombre || c?.empresa || '—'}
+                          {c?.empresa && nombre ? ` — ${c.empresa}` : ''}
+                        </>
+                      )
+                    })()}
                   </p>
                 </div>
                 <div>
                   <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.25rem' }}>Vendedor</p>
                   <p>
-                    {facturaSeleccionada.perfiles?.nombre || ''}
-                    {facturaSeleccionada.perfiles?.apellidos ? ` ${facturaSeleccionada.perfiles.apellidos}` : ''}
-                    || '—'
+                    {(() => {
+                      const v = facturaSeleccionada.perfiles
+                      const nombre = [v?.nombre, v?.apellidos].filter(Boolean).join(' ')
+                      return nombre || '—'
+                    })()}
                   </p>
                 </div>
                 <div>
@@ -368,44 +385,63 @@ export default function AdminFacturasPage() {
                   <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Total</p>
                   <p style={{ fontWeight: '700', color: 'var(--azul)' }}>{formatoMoneda(facturaSeleccionada.total_cs)}</p>
                 </div>
+                {Number(facturaSeleccionada.tasa_cambio) > 0 && (
+                  <div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>
+                      Total US$ (tasa {Number(facturaSeleccionada.tasa_cambio)})
+                    </p>
+                    <p style={{ fontWeight: '600' }}>{formatoDolar(facturaSeleccionada.total_d)}</p>
+                  </div>
+                )}
               </div>
             </div>
 
             <div className="campo" style={{ marginTop: '1rem' }}>
-              <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>Productos vendidos</p>
-              {facturaSeleccionada.det_ventas && facturaSeleccionada.det_ventas.length > 0 ? (
+              <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>
+                Productos vendidos ({articulosModal.length})
+              </p>
+              {articulosModal.length > 0 ? (
                 <table className="tabla" style={{ width: '100%', marginTop: '0.5rem' }}>
                   <thead>
                     <tr>
                       <th scope="col">Producto / Componente / Equipo</th>
                       <th scope="col" className="num">Cantidad</th>
-                      <th scope="col" className="num">Total (C$)</th>
+                      <th scope="col" className="num">Precio unit.</th>
+                      <th scope="col" className="num">Subtotal (C$)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {facturaSeleccionada.det_ventas.map((d) => (
-                      <tr key={d.id_det_ventas}>
+                    {articulosModal.map((a, indice) => (
+                      <tr key={facturaSeleccionada.det_ventas[indice]?.id_det_ventas ?? indice}>
                         <td data-label="Producto / Componente / Equipo">
-                          {d.producto?.nombre_prod ||
-                          d.componentes?.nombre_componente ||
-                          d.productos_prearmado?.codigo_serial ||
-                          d.monitores?.codigo_serial ||
-                          '—'}
-                          {d.mouse && (
-                            <>
-                              <br />
-                              <small>
-                                Mouse: {d.mouse.codigounico || 'sin código'}
-                                {detalleMouse(d.mouse) ? ` · ${detalleMouse(d.mouse)}` : ''}
+                          <div className="celda-articulo">
+                            <MiniaturaImagen src={a.imagen} nombre={a.nombre} tamano="sm" />
+                            <div className="celda-articulo__info">
+                              <strong>{a.nombre}</strong>
+                              <small style={{ color: 'var(--gris-500)' }}>
+                                {a.tipo}
+                                {a.serial ? ` · Serial: ${a.serial}` : ''}
+                                {a.detalle ? ` · ${a.detalle}` : ''}
                               </small>
-                            </>
-                          )}
+                            </div>
+                          </div>
                         </td>
-                        <td data-label="Cantidad" className="num">{d.cantidad}</td>
-                        <td data-label="Total (C$)" className="num">{formatoMoneda(d.total_cs)}</td>
+                        <td data-label="Cantidad" className="num">{a.cantidad}</td>
+                        <td data-label="Precio unit." className="num">{formatoMoneda(a.precioUnitario)}</td>
+                        <td data-label="Subtotal (C$)" className="num">{formatoMoneda(a.totalCs)}</td>
                       </tr>
                     ))}
                   </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={3} style={{ textAlign: 'right', fontWeight: '600' }}>
+                        Total de la factura
+                      </td>
+                      <td className="num" style={{ fontWeight: '700', color: 'var(--azul)' }}>
+                        {formatoMoneda(facturaSeleccionada.total_cs)}
+                      </td>
+                    </tr>
+                  </tfoot>
                 </table>
               ) : (
                 <p style={{ color: 'var(--gris-500)', fontStyle: 'italic' }}>Sin detalle de productos vendidos.</p>
