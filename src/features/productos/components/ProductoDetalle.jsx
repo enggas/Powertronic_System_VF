@@ -2,7 +2,7 @@ import { TIPOS_PIEZA, tipoDePieza } from '../../unidades/utils/componentes'
 import { etiquetaEstadoUnidad } from '../../unidades/utils/estados'
 import { PUERTOS_MONITOR } from '../utils/constantes'
 import { componentesActivos, detectarTipo } from '../utils/mapeos'
-import { formatoFecha, formatoMoneda } from '../utils/formato'
+import { formatoFecha, formatoMoneda, formatoDolar, obtenerPrecioEquivalenteDolar } from '../utils/formato'
 import { etiquetaTipo } from '../utils/etiquetas'
 
 function Dato({ etiqueta, valor }) {
@@ -71,7 +71,12 @@ function Equipo({ unidad }) {
                   .join(' · ')}
               </small>
             </div>
-            <span className="lista-componentes__precio">{formatoMoneda(c.precio_venta)}</span>
+            <span className="lista-componentes__precio">
+              {formatoMoneda(c.precio_venta)} ·
+              <span style={{ color: 'var(--gris-600)', fontSize: '0.82rem' }}>
+                {formatoDolar(obtenerPrecioEquivalenteDolar(c.precio_venta))}
+              </span>
+            </span>
           </li>
         )
       })}
@@ -118,7 +123,15 @@ export default function ProductoDetalle({ producto, esAdmin, onEditar }) {
         <Dato etiqueta="Sucursal" valor={producto.sucursal?.nombre_sucursal} />
         <Dato etiqueta="Factor de forma" valor={producto.factor_forma} />
         {esAdmin && <Dato etiqueta="Precio de compra" valor={formatoMoneda(producto.precio_compra)} />}
-        <Dato etiqueta="Precio de venta" valor={formatoMoneda(producto.precio_venta)} />
+        <div>
+          <dt>Precio de venta</dt>
+          <dd>
+            {formatoMoneda(producto.precio_venta)} ·{' '}
+            <span style={{ color: 'var(--gris-600)', fontSize: '0.85rem' }}>
+              {formatoDolar(obtenerPrecioEquivalenteDolar(producto.precio_venta))}
+            </span>
+          </dd>
+        </div>
         <Dato etiqueta="Stock" valor={producto.stock} />
         <Dato etiqueta="Registrado" valor={formatoFecha(producto.fecha_creacion)} />
       </dl>

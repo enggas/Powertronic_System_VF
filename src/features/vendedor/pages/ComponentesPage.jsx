@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { mensajeError } from '../../productos/utils/errores'
-import { formatoMoneda, normalizar } from '../../productos/utils/formato'
+import { formatoMoneda, formatoDolar, normalizar, obtenerPrecioEquivalenteDolar } from '../../productos/utils/formato'
 import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { listarComponentesSueltos } from '../services/componentesService'
 import '../consultas.css'
@@ -118,7 +118,16 @@ export default function ComponentesPage() {
                     <td data-label="Tipo">{c.tipo}</td>
                     <td data-label="Serial">{c.serial || 'Sin serial'}</td>
                     <td data-label="Precio venta" className="num">
-                      {c.precio > 0 ? formatoMoneda(c.precio) : <span className="badge">Sin precio</span>}
+                      <div className="precio-dual">
+                        {c.precio > 0 ? (
+                          <>
+                            {formatoMoneda(c.precio)} <br />
+                            <span className="precio-dolar">{formatoDolar(obtenerPrecioEquivalenteDolar(c.precio))}</span>
+                          </>
+                        ) : (
+                          <span className="badge">Sin precio</span>
+                        )}
+                      </div>
                     </td>
                     <td data-label="Stock" className="num">
                       {c.stock}

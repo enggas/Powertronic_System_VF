@@ -14,6 +14,7 @@ import VendedorInicioPage from '../features/vendedor/pages/VendedorInicioPage.js
 import ClientesPage from '../features/vendedor/pages/ClientesPage.jsx'
 import ComponentesPage from '../features/vendedor/pages/ComponentesPage.jsx'
 import NuevaVentaPage from '../features/vendedor/pages/NuevaVentaPage.jsx'
+import ReparacionesPage from '../features/vendedor/pages/ReparacionesPage.jsx'
 import ProductosVendedorPage from '../features/vendedor/pages/ProductosVendedorPage.jsx'
 import FacturasPage from '../features/vendedor/pages/FacturasPage.jsx'
 import AbonosPage from '../features/vendedor/pages/AbonosPage.jsx'
@@ -71,6 +72,7 @@ export default function AppRoutes() {
               <Route path="/vendedor" element={<VendedorInicioPage />} />
               <Route path="/vendedor/productos" element={<ProductosVendedorPage />} />
               <Route path="/vendedor/nueva-venta" element={<NuevaVentaPage />} />
+              <Route path="/vendedor/reparaciones" element={<ReparacionesPage />} />
               <Route path="/vendedor/componentes" element={<ComponentesPage />} />
               <Route path="/vendedor/clientes" element={<ClientesPage />} />
               <Route path="/vendedor/facturas" element={<FacturasPage />} />

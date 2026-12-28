@@ -1,5 +1,5 @@
 import { etiquetaTipoComponente, TIPOS_PIEZA, tipoDePieza } from '../../../unidades/utils/componentes'
-import { formatoMoneda } from '../../../productos/utils/formato'
+import { formatoMoneda, formatoDolar, obtenerPrecioEquivalenteDolar } from '../../../productos/utils/formato'
 import { MENSAJE_UNIDAD_BLOQUEADA } from '../../../unidades/services/bloqueoService'
 import MiniaturaImagen from '../../../productos/components/MiniaturaImagen'
 
@@ -75,7 +75,12 @@ export default function ComponentesTabla({
                     <span className="badge badge--error">Agotado</span>
                   )}
                 </td>
-                <td data-label="Precio venta" className="num">{formatoMoneda(c.precio_venta)}</td>
+                <td data-label="Precio venta" className="num">
+                  <div className="precio-dual">
+                    {formatoMoneda(c.precio_venta)} <br />
+                    <span className="precio-dolar">{formatoDolar(obtenerPrecioEquivalenteDolar(c.precio_venta))}</span>
+                  </div>
+                </td>
                 <td data-label="Estado">
                   <span className={`badge ${c.estado ? 'badge--exito' : 'badge--error'}`}>
                     {c.estado ? 'Activo' : 'Inactivo'}

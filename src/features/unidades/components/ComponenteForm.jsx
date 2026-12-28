@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Campo from '../../productos/components/Campo'
 import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
+import { formatoDolar, obtenerPrecioEquivalenteDolar } from '../../productos/utils/formato'
 import { TIPOS_PIEZA, tipoDePieza } from '../utils/componentes'
 
 const vacio = (v) => v === '' || v === null || v === undefined
@@ -34,6 +35,12 @@ export default function ComponenteForm({
   const [error, setError] = useState('')
 
   const def = TIPOS_PIEZA[tipo]
+
+  // Equivalente en dólares calculado automáticamente (solo lectura).
+  const precioDolar = useMemo(
+    () => obtenerPrecioEquivalenteDolar(f.precio_venta),
+    [f.precio_venta]
+  )
 
   const campo = (nombre, props) => ({
     id: `pza-${nombre}`,
@@ -206,12 +213,14 @@ export default function ComponenteForm({
           )}
 
           {entrada('precio_compra', 'Precio de compra (C$)', { type: 'number', min: 0, step: '0.01' })}
-          {entrada(
-            'precio_venta',
-            'Precio de venta (C$)',
-            { type: 'number', min: 0, step: '0.01', required: true },
-            true,
-          )}
+          <Campo id="pza-precio_venta" etiqueta="Precio de venta (C$)" requerido>
+            <input {...campo('precio_venta', { type: 'number', min: 0, step: '0.01', required: true })} />
+            {Number(f.precio_venta) > 0 && (
+              <p className="campo__ayuda">
+                Equivalente: <strong>{formatoDolar(precioDolar)}</strong> (tasa de cambio vigente)
+              </p>
+            )}
+          </Campo>
           {entrada('observaciones', 'Observaciones', { maxLength: 200 })}
           {enInventario && (
             <Campo

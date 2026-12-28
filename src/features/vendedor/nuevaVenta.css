@@ -164,3 +164,16 @@ fieldset.venta__bloque .venta__titulo + * {
     min-height: 44px;
   }
 }
+
+/* ---------- Precio dual (córdobas + dólares) ---------- */
+.precio-dual {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  line-height: 1;
+}
+.precio-dolar {
+  font-size: 0.82rem;
+  color: var(--gris-600);
+  font-variant-numeric: tabular-nums;
+}

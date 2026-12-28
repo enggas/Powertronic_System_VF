@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useToast } from '../../admin/hooks/useToast'
-import { formatoMoneda, normalizar } from '../../productos/utils/formato'
+import { formatoMoneda, normalizar, obtenerPrecioEquivalenteDolar } from '../../productos/utils/formato'
 import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { mensajeError } from '../../productos/utils/errores'
 import {
@@ -335,7 +335,14 @@ export default function NuevaVentaPage() {
                       <span className="venta-resultado__meta">
                         <span className="badge badge--azul">{ETIQUETA_TIPO[a.tipo]}</span>
                         <span className="venta-resultado__precio">
-                          {a.precio > 0 ? formatoMoneda(a.precio) : 'Sin precio'}
+                          {a.precio > 0 ? (
+                            <>
+                              {formatoMoneda(a.precio)} <br />
+                              <span style={{ fontSize: '0.75rem', color: 'var(--gris-600)' }}>
+                                {formatoDolar(obtenerPrecioEquivalenteDolar(a.precio))}
+                              </span>
+                            </>
+                          ) : 'Sin precio'}
                         </span>
                         {!POR_UNIDAD.includes(a.tipo) && <small>Stock: {a.stock}</small>}
                       </span>
@@ -404,7 +411,12 @@ export default function NuevaVentaPage() {
                             </div>
                           )}
                         </td>
-                        <td className="num" data-label="Precio unit.">{formatoMoneda(i.precio)}</td>
+                        <td className="num" data-label="Precio unit.">
+                          <div className="precio-dual">
+                            {formatoMoneda(i.precio)} <br />
+                            <span className="precio-dolar">{formatoDolar(obtenerPrecioEquivalenteDolar(i.precio))}</span>
+                          </div>
+                        </td>
                         <td className="num" data-label="Total">{formatoMoneda(i.precio * i.cantidad)}</td>
                         <td className="td-acciones">
                           <button

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '../hooks/useToast'
 import { listarComponentesSueltos, actualizarPrecioComponente } from '../../vendedor/services/componentesService'
-import { formatoMoneda } from '../../productos/utils/formato'
+import { formatoMoneda, formatoDolar, obtenerPrecioEquivalenteDolar } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
 import '../admin.css'
 
@@ -178,7 +178,16 @@ export default function AdminPrecioComponentesPage() {
                         </div>
                       ) : (
                         <>
-                          {c.precio > 0 ? formatoMoneda(c.precio) : <span className="badge">Sin precio</span>}
+                          <div className="precio-dual">
+                            {c.precio > 0 ? (
+                              <>
+                                {formatoMoneda(c.precio)} <br />
+                                <span className="precio-dolar">{formatoDolar(obtenerPrecioEquivalenteDolar(c.precio))}</span>
+                              </>
+                            ) : (
+                              <span className="badge">Sin precio</span>
+                            )}
+                          </div>
                           <button
                             type="button"
                             className="btn btn-link btn--sm"

@@ -155,9 +155,19 @@
   padding-top: 0.75rem;
   border-top: 1px dashed var(--gris-200);
 }
+.producto-card__precios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
 .producto-card__precio {
   font-size: 1.15rem;
   color: var(--azul-900);
+  font-variant-numeric: tabular-nums;
+}
+.producto-card__precio-dolar {
+  font-size: 0.82rem;
+  color: var(--gris-600);
   font-variant-numeric: tabular-nums;
 }
 .producto-card__stock {

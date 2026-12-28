@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../../config/supabaseClient'
 import { useToast } from '../../admin/hooks/useToast'
 import { eliminarImagen, subirImagen } from '../services/productosService'
 import { MAX_IMAGEN_MB, TIPOS_IMAGEN } from '../utils/constantes'
+import { formatoDolar, obtenerPrecioEquivalenteDolar } from '../utils/formato'
 import { mensajeError } from '../utils/errores'
 import Campo from './Campo'
 import ImagenCampo from './ImagenCampo'
@@ -32,6 +33,12 @@ export default function ProductoForm({ inicial, catalogos, onCrearCatalogo, onCa
   const categorias = id
     ? catalogos.categorias.filter((c) => (tipos[c.id] ?? 'general') === tipoOriginal)
     : catalogos.categorias
+
+  // Equivalente en dólares calculado automáticamente (solo lectura).
+  const precioDolar = useMemo(
+    () => obtenerPrecioEquivalenteDolar(p.precio_venta),
+    [p.precio_venta]
+  )
 
   const set = (campo, valor) => setP((actual) => ({ ...actual, [campo]: valor }))
   const campo = (nombre, props) => ({
@@ -161,6 +168,11 @@ export default function ProductoForm({ inicial, catalogos, onCrearCatalogo, onCa
           </Campo>
           <Campo id="prod-precio_venta" etiqueta="Precio de venta (C$)" requerido>
             <input {...campo('precio_venta', { type: 'number', min: 0, step: '0.01', required: true })} />
+            {Number(p.precio_venta) > 0 && (
+              <p className="campo__ayuda">
+                Equivalente: <strong>{formatoDolar(precioDolar)}</strong> (tasa de cambio vigente)
+              </p>
+            )}
           </Campo>
           {!id && (
             <Campo id="prod-cantidad" etiqueta="Cantidad" requerido>

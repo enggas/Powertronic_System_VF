@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { STOCK_BAJO } from '../utils/constantes'
 import { detectarTipo, etiquetaTipo } from '../utils/etiquetas'
-import { formatoMoneda } from '../utils/formato'
+import { formatoMoneda, formatoDolar, obtenerPrecioEquivalenteDolar } from '../utils/formato'
 
 const CLASE_TIPO = {
   general: 'badge',
@@ -46,6 +46,7 @@ export default function ProductoCard({
   const stock = Number(producto.stock) || 0
   const nivel = nivelStock(stock)
   const textoStock = nivel === 'agotado' ? 'Agotado' : `${stock} en stock`
+  const precioDolar = obtenerPrecioEquivalenteDolar(producto.precio_venta)
 
   return (
     <article className={`producto-card ${producto.estado ? '' : 'producto-card--inactivo'}`}>
@@ -81,7 +82,10 @@ export default function ProductoCard({
         </dl>
 
         <div className="producto-card__pie">
-          <strong className="producto-card__precio">{formatoMoneda(producto.precio_venta)}</strong>
+          <div className="producto-card__precios">
+            <strong className="producto-card__precio">{formatoMoneda(producto.precio_venta)}</strong>
+            <span className="producto-card__precio-dolar">{formatoDolar(precioDolar)}</span>
+          </div>
           <span className={`producto-card__stock producto-card__stock--${nivel}`}>
             <span className="producto-card__punto" aria-hidden="true" />
             {textoStock}

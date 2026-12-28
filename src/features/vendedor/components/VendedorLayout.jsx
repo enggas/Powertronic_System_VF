@@ -6,6 +6,7 @@ import '../vendedor.css'
 const ENLACES = [
   { to: '/vendedor', etiqueta: 'Inicio', icono: 'inicio', end: true },
   { to: '/vendedor/nueva-venta', etiqueta: 'Nueva venta', icono: 'venta' },
+  { to: '/vendedor/reparaciones', etiqueta: 'Reparaciones', icono: 'orden' },
   { to: '/vendedor/productos', etiqueta: 'Productos', icono: 'caja' },
   { to: '/vendedor/componentes', etiqueta: 'Componentes', icono: 'chip' },
   { to: '/vendedor/clientes', etiqueta: 'Clientes', icono: 'clientes' },

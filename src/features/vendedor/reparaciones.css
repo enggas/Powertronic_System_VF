@@ -1,0 +1,143 @@
+/* ================= Reparaciones (facturación) — Módulo Vendedor ================= */
+
+/* ---- Filtros: pestañas + búsqueda ---- */
+.rep-filtros {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.rep-tabs {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.rep-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--gris-200);
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--gris-900);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.rep-tab:hover {
+  border-color: var(--azul-700);
+  background: var(--azul-50);
+}
+.rep-tab--activo {
+  background: var(--azul-900);
+  border-color: var(--azul-900);
+  color: var(--blanco);
+}
+.rep-tab__contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--azul-100);
+  color: var(--azul-800);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.rep-tab--activo .rep-tab__contador {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--blanco);
+}
+.rep-busqueda {
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+
+/* ---- Datos de factura dentro de la tabla ---- */
+.rep-dato-factura {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--gris-500);
+  font-size: 0.78rem;
+}
+
+/* ---- Estados de facturación (mismo patrón que vendedor.css) ---- */
+.estado--facturada {
+  background: var(--exito-bg);
+  color: var(--exito);
+}
+.estado--sin-mano-obra {
+  background: var(--aviso-bg);
+  color: var(--aviso);
+}
+
+/* ---- Modal de facturación ---- */
+.rep-subtitulo {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.6rem;
+  color: var(--azul-900);
+}
+.rep-costos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.rep-costo {
+  border-left: 5px solid var(--azul-900);
+  padding: 0.75rem 1rem;
+}
+.rep-costo p {
+  color: var(--gris-500);
+  font-size: 0.85rem;
+}
+.rep-costo strong {
+  display: block;
+  font-size: 1.25rem;
+  color: var(--azul-900);
+  font-variant-numeric: tabular-nums;
+}
+.rep-tabla-repuestos {
+  margin-top: 0.75rem;
+}
+.rep-totales {
+  margin: 1.25rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--gris-200);
+  display: grid;
+  gap: 0.5rem;
+}
+.rep-acciones-modal {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
+/* ---- Alerta de éxito con acciones ---- */
+.rep-alerta-acciones {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+/* ---- Responsividad ---- */
+@media (max-width: 560px) {
+  .rep-costos {
+    grid-template-columns: 1fr;
+  }
+  .rep-busqueda {
+    max-width: none;
+    width: 100%;
+  }
+  .rep-acciones-modal {
+    flex-direction: column-reverse;
+  }
+  .rep-acciones-modal .btn {
+    width: 100%;
+  }
+}

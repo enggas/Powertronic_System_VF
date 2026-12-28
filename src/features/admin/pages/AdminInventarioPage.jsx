@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useToast } from '../hooks/useToast'
 import { useSesion } from '../../auth/hooks/useSession'
 import { supabase } from '../../../config/supabaseClient'
-import { formatoMoneda } from '../../productos/utils/formato'
+import { formatoMoneda, formatoDolar, obtenerPrecioEquivalenteDolar } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
 import '../admin.css'
 
@@ -241,7 +241,10 @@ export default function AdminInventarioPage() {
                     </td>
                     <td data-label="Marca">{p.marcas?.nombre || '—'}</td>
                     <td data-label="Precio venta" className="num">
-                      {formatoMoneda(p.precio_venta)}
+                      <div className="precio-dual">
+                        {formatoMoneda(p.precio_venta)} <br />
+                        <span className="precio-dolar">{formatoDolar(obtenerPrecioEquivalenteDolar(p.precio_venta))}</span>
+                      </div>
                     </td>
                     <td data-label="Stock" className="num">
                       <span
@@ -304,7 +307,10 @@ export default function AdminInventarioPage() {
                     </td>
                     <td data-label="Marca">{c.marcas?.nombre || '—'}</td>
                     <td data-label="Precio venta" className="num">
-                      {formatoMoneda(c.precio_venta)}
+                      <div className="precio-dual">
+                        {formatoMoneda(c.precio_venta)} <br />
+                        <span className="precio-dolar">{formatoDolar(obtenerPrecioEquivalenteDolar(c.precio_venta))}</span>
+                      </div>
                     </td>
                     <td data-label="Stock" className="num">
                       <span
