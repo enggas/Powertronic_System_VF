@@ -35,6 +35,7 @@ export default function AdminComponentesPage() {
     const texto = filtros.texto.trim().toLowerCase()
     return (datos?.piezas ?? []).filter((c) => {
       if (filtros.tipo && tipoDePieza(c) !== filtros.tipo) return false
+      if (filtros.estado === 'vendido' && !c.bloqueada) return false
       if (filtros.estado === 'activo' && !c.estado) return false
       if (filtros.estado === 'inactivo' && c.estado) return false
       if (filtros.sucursal && String(c.id_sucursal ?? '') !== filtros.sucursal) return false

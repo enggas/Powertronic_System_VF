@@ -16,6 +16,7 @@ export default function AdminInventarioPage() {
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [sucursalSeleccionada, setSucursalSeleccionada] = useState('')
+  const [vista, setVista] = useState('todos')
 
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
@@ -143,6 +144,31 @@ export default function AdminInventarioPage() {
             </option>
           ))}
         </select>
+
+        <div className="vista-inventario" role="group" aria-label="Vista del inventario">
+          <button
+            type="button"
+            className={`btn btn--sm vista__btn ${vista === 'todos' ? 'vista__btn--seleccionado' : ''}`}
+            onClick={() => setVista('todos')}
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            className={`btn btn--sm vista__btn ${vista === 'productos' ? 'vista__btn--seleccionado' : ''}`}
+            onClick={() => setVista('productos')}
+          >
+            Productos
+          </button>
+          <button
+            type="button"
+            className={`btn btn--sm vista__btn ${vista === 'componentes' ? 'vista__btn--seleccionado' : ''}`}
+            onClick={() => setVista('componentes')}
+          >
+            Componentes
+          </button>
+        </div>
+
         <button type="button" className="btn btn--secundario btn--sm" onClick={recargar}>
           Actualizar
         </button>
@@ -174,7 +200,10 @@ export default function AdminInventarioPage() {
         </div>
       </div>
 
-      {(stockBajoProductos.length > 0 || stockBajoComponentes.length > 0) && (
+      {(
+        (vista !== 'componentes' && stockBajoProductos.length > 0) ||
+        (vista !== 'productos' && stockBajoComponentes.length > 0)
+      ) && (
         <div className="alerta alerta--aviso" role="alert" style={{ marginBottom: '1.5rem' }}>
           <span>
             ⚠️ Hay <strong>{stockBajoProductos.length + stockBajoComponentes.length}</strong>
@@ -183,127 +212,131 @@ export default function AdminInventarioPage() {
         </div>
       )}
 
-      <div className="tabla__contenedor" style={{ marginBottom: '1.5rem' }}>
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Producto</th>
-              <th scope="col">Marca</th>
-              <th scope="col" className="num">Precio venta</th>
-              <th scope="col" className="num">Stock</th>
-              <th scope="col">Sucursal</th>
-              <th scope="col">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {productos.length > 0 ? (
-              productos.map((p) => (
-                <tr
-                  key={p.id_producto}
-                  style={{
-                    borderLeft: p.stock <= 3 ? '4px solid var(--error)' : 'none',
-                  }}
-                >
-                  <td data-label="Producto" className="td-principal">
-                    <strong>{p.nombre_prod}</strong>
-                    <br />
-                    <small>{p.codigo_serial || 'Sin serial'}</small>
-                  </td>
-                  <td data-label="Marca">{p.marcas?.nombre || '—'}</td>
-                  <td data-label="Precio venta" className="num">
-                    {formatoMoneda(p.precio_venta)}
-                  </td>
-                  <td data-label="Stock" className="num">
-                    <span
-                      style={{
-                        fontWeight: '600',
-                        color: p.stock <= 3 ? 'var(--error)' : 'var(--gris-900)',
-                      }}
-                    >
-                      {p.stock}
-                    </span>
-                  </td>
-                  <td data-label="Sucursal">{p.sucursal?.nombre_sucursal || '—'}</td>
-                  <td data-label="Estado">
-                    <span
-                      className={`badge ${p.estado ? 'badge--exito' : 'badge--error'}`}
-                    >
-                      {p.estado ? 'Activo' : 'Inactivo'}
-                    </span>
+      {vista !== 'componentes' && (
+        <div className="tabla__contenedor" style={{ marginBottom: '1.5rem' }}>
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col">Marca</th>
+                <th scope="col" className="num">Precio venta</th>
+                <th scope="col" className="num">Stock</th>
+                <th scope="col">Sucursal</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {productos.length > 0 ? (
+                productos.map((p) => (
+                  <tr
+                    key={p.id_producto}
+                    style={{
+                      borderLeft: p.stock <= 3 ? '4px solid var(--error)' : 'none',
+                    }}
+                  >
+                    <td data-label="Producto" className="td-principal">
+                      <strong>{p.nombre_prod}</strong>
+                      <br />
+                      <small>{p.codigo_serial || 'Sin serial'}</small>
+                    </td>
+                    <td data-label="Marca">{p.marcas?.nombre || '—'}</td>
+                    <td data-label="Precio venta" className="num">
+                      {formatoMoneda(p.precio_venta)}
+                    </td>
+                    <td data-label="Stock" className="num">
+                      <span
+                        style={{
+                          fontWeight: '600',
+                          color: p.stock <= 3 ? 'var(--error)' : 'var(--gris-900)',
+                        }}
+                      >
+                        {p.stock}
+                      </span>
+                    </td>
+                    <td data-label="Sucursal">{p.sucursal?.nombre_sucursal || '—'}</td>
+                    <td data-label="Estado">
+                      <span
+                        className={`badge ${p.estado ? 'badge--exito' : 'badge--error'}`}
+                      >
+                        {p.estado ? 'Activo' : 'Inactivo'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', color: 'var(--gris-500)' }}>
+                    No hay productos registrados
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={6} style={{ textAlign: 'center', color: 'var(--gris-500)' }}>
-                  No hay productos registrados
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-      <div className="tabla__contenedor">
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Componente</th>
-              <th scope="col">Marca</th>
-              <th scope="col" className="num">Precio venta</th>
-              <th scope="col" className="num">Stock</th>
-              <th scope="col">Sucursal</th>
-              <th scope="col">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {componentes.length > 0 ? (
-              componentes.map((c) => (
-                <tr
-                  key={c.id_componente}
-                  style={{
-                    borderLeft: c.stock <= 3 ? '4px solid var(--error)' : 'none',
-                  }}
-                >
-                  <td data-label="Componente" className="td-principal">
-                    <strong>{c.nombre_componente}</strong>
-                    <br />
-                    <small>{c.codigo_serial || 'Sin serial'}</small>
-                  </td>
-                  <td data-label="Marca">{c.marcas?.nombre || '—'}</td>
-                  <td data-label="Precio venta" className="num">
-                    {formatoMoneda(c.precio_venta)}
-                  </td>
-                  <td data-label="Stock" className="num">
-                    <span
-                      style={{
-                        fontWeight: '600',
-                        color: c.stock <= 3 ? 'var(--error)' : 'var(--gris-900)',
-                      }}
-                    >
-                      {c.stock}
-                    </span>
-                  </td>
-                  <td data-label="Sucursal">{c.sucursal?.nombre_sucursal || '—'}</td>
-                  <td data-label="Estado">
-                    <span
-                      className={`badge ${c.estado ? 'badge--exito' : 'badge--error'}`}
-                    >
-                      {c.estado ? 'Activo' : 'Inactivo'}
-                    </span>
+      {vista !== 'productos' && (
+        <div className="tabla__contenedor">
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th scope="col">Componente</th>
+                <th scope="col">Marca</th>
+                <th scope="col" className="num">Precio venta</th>
+                <th scope="col" className="num">Stock</th>
+                <th scope="col">Sucursal</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {componentes.length > 0 ? (
+                componentes.map((c) => (
+                  <tr
+                    key={c.id_componente}
+                    style={{
+                      borderLeft: c.stock <= 3 ? '4px solid var(--error)' : 'none',
+                    }}
+                  >
+                    <td data-label="Componente" className="td-principal">
+                      <strong>{c.nombre_componente}</strong>
+                      <br />
+                      <small>{c.codigo_serial || 'Sin serial'}</small>
+                    </td>
+                    <td data-label="Marca">{c.marcas?.nombre || '—'}</td>
+                    <td data-label="Precio venta" className="num">
+                      {formatoMoneda(c.precio_venta)}
+                    </td>
+                    <td data-label="Stock" className="num">
+                      <span
+                        style={{
+                          fontWeight: '600',
+                          color: c.stock <= 3 ? 'var(--error)' : 'var(--gris-900)',
+                        }}
+                      >
+                        {c.stock}
+                      </span>
+                    </td>
+                    <td data-label="Sucursal">{c.sucursal?.nombre_sucursal || '—'}</td>
+                    <td data-label="Estado">
+                      <span
+                        className={`badge ${c.estado ? 'badge--exito' : 'badge--error'}`}
+                      >
+                        {c.estado ? 'Activo' : 'Inactivo'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', color: 'var(--gris-500)' }}>
+                    No hay componentes registrados
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={6} style={{ textAlign: 'center', color: 'var(--gris-500)' }}>
-                  No hay componentes registrados
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   )
 }

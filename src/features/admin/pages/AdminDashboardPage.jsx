@@ -171,11 +171,16 @@ export default function AdminDashboardPage() {
 
   return (
     <section className="inicio">
-      <header>
-        <h1 className="modulo__titulo">Hola, {perfil?.nombre}</h1>
-        <p className="modulo__descripcion">
-          Panel de administración de Powertronic
-        </p>
+      <header className="dashboard__cabecera">
+        <div>
+          <h1 className="modulo__titulo">Hola, {perfil?.nombre}</h1>
+          <p className="modulo__descripcion">
+            Panel de administración de Powertronic
+          </p>
+        </div>
+        <button type="button" className="btn btn--secundario btn--sm" onClick={recargar}>
+          Actualizar
+        </button>
       </header>
 
       <div className="filtro-sucursal">
@@ -195,12 +200,9 @@ export default function AdminDashboardPage() {
             </option>
           ))}
         </select>
-        <button type="button" className="btn btn--secundario btn--sm" onClick={recargar}>
-          Actualizar
-        </button>
       </div>
 
-      <section aria-label="Resumen" className="stats">
+      <section aria-label="Resumen" className="dashboard__stats">
         <StatCard
           icono="🧾"
           titulo="Ventas de hoy"
@@ -228,9 +230,9 @@ export default function AdminDashboardPage() {
       </section>
 
       {alertas.length > 0 && (
-        <section className="alertas">
-          <h2 className="alertas__titulo">Alertas</h2>
-          <div className="alertas__lista">
+        <section className="dashboard__alertas">
+          <h2 className="dashboard__alertas__titulo">Alertas</h2>
+          <div className="dashboard__alertas__lista">
             {alertas.map((alerta, i) => (
               <div key={i} className="alerta alerta--aviso" role="alert">
                 <strong>{alerta.titulo}</strong>
@@ -248,13 +250,14 @@ export default function AdminDashboardPage() {
         Los datos se actualizan desde Supabase. Seleccione una sucursal para filtrar las estadísticas.
       </p>
 
-      <section aria-label="Accesos rápidos" className="accesos">
+      <section aria-label="Accesos rápidos" className="dashboard__accesos">
+        <h2 className="dashboard__accesos__titulo">Accesos rápidos</h2>
         {MENU_ADMIN.map((grupo) => {
           if (grupo.grupo === 'Inicio') return null
           return (
-            <section key={grupo.grupo} className="accesos__grupo">
-              <h2 className="accesos__titulo">{grupo.grupo}</h2>
-              <div className="accesos__lista">
+            <section key={grupo.grupo} className="dashboard__accesos__grupo">
+              <h3 className="dashboard__accesos__grupo__titulo">{grupo.grupo}</h3>
+              <div className="dashboard__accesos__lista">
                 {grupo.items.map((item) => (
                   <Link
                     key={item.id}

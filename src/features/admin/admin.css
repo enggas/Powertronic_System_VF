@@ -83,6 +83,75 @@
   max-width: 300px;
 }
 
+/* ---------- Dashboard ---------- */
+.dashboard__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--gris-200);
+}
+
+.dashboard__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.dashboard__alertas {
+  margin-bottom: 1.5rem;
+}
+
+.dashboard__alertas__titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--azul-900);
+  margin-bottom: 0.75rem;
+}
+
+.dashboard__alertas__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dashboard__accesos {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.dashboard__accesos__titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--azul-900);
+  margin-bottom: 0.75rem;
+}
+
+.dashboard__accesos__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dashboard__accesos__grupo__titulo {
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gris-500);
+  font-weight: 700;
+}
+
+.dashboard__accesos__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
 /* ---------- Estadísticas / Indicadores ---------- */
 .stats {
   display: grid;
@@ -230,6 +299,44 @@
   font-size: 0.85rem;
   color: var(--gris-500);
   line-height: 1.4;
+}
+
+/* ---------- Badge "Vendido" (componente vendido) ---------- */
+.badge--vendido {
+  background: var(--gris-200);
+  color: var(--gris-700);
+}
+
+/* ---------- Selector de vista de inventario ---------- */
+.vista-inventario {
+  display: inline-flex;
+  gap: 0.5rem;
+  border: 1px solid var(--gris-300);
+  border-radius: 8px;
+  padding: 0.2rem;
+  background: var(--blanco);
+}
+
+.vista__btn {
+  border: none;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vista__btn--seleccionado {
+  background: var(--azul-900);
+  color: var(--blanco);
+}
+
+/* ---------- Responsive: vista selector en móvil ---------- */
+@media (max-width: 760px) {
+  .vista-inventario {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 /* ---------- Estados de filas inactivas ---------- */

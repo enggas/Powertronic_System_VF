@@ -67,7 +67,13 @@ export default function ComponentesTabla({
                 <td data-label="Tipo">{etiquetaTipoComponente(tipo)}</td>
                 <td data-label="Sucursal">{c.sucursal?.nombre_sucursal || '—'}</td>
                 <td data-label="Stock" className="num">
-                  {c.stock > 0 ? c.stock : <span className="badge badge--error">Agotado</span>}
+                  {c.bloqueada ? (
+                    <span className="badge badge--vendido" title="Vendido">Vendido</span>
+                  ) : c.stock > 0 ? (
+                    c.stock
+                  ) : (
+                    <span className="badge badge--error">Agotado</span>
+                  )}
                 </td>
                 <td data-label="Precio venta" className="num">{formatoMoneda(c.precio_venta)}</td>
                 <td data-label="Estado">

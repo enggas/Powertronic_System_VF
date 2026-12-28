@@ -31,6 +31,7 @@ export default function ComponentesFiltros({ filtros, onCambiar, sucursales, tot
         <option value="">Todos los estados</option>
         <option value="activo">Activos</option>
         <option value="inactivo">Inactivos</option>
+        <option value="vendido">Vendidos</option>
       </select>
       <select
         className="input"
