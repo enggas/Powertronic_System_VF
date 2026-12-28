@@ -170,9 +170,14 @@ export default function AdminSideBar({ abierto, onCerrar }) {
         </div>
         <nav className="sidebar__nav">
           {ENLACES.map((enlace) => (
-            <NavLink key={enlace.to} to={enlace.to} className="sidebar__enlace" onClick={onCerrar}>
+            <NavLink
+              key={enlace.to}
+              to={enlace.to}
+              className="sidebar__enlace"
+              onClick={onCerrar}
+            >
               {enlace.icono}
-              {enlace.etiqueta}
+              <span className="sidebar__etiqueta">{enlace.etiqueta}</span>
             </NavLink>
           ))}
         </nav>

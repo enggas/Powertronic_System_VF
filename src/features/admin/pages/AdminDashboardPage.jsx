@@ -26,6 +26,7 @@ export default function AdminDashboardPage() {
     facturasPendientes: 0,
     reparacionesCurso: 0,
     stockBajo: 0,
+    productosRegistrados: 0,
   })
   const [alertas, setAlertas] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -39,6 +40,10 @@ export default function AdminDashboardPage() {
       toast.error(mensajeError(err, 'No se pudieron cargar las sucursales.'))
     }
   }, [toast])
+
+  // Helper: cuenta productos con stock bajo
+  const productoStockBajo = (productos) =>
+    productos.filter((p) => p.stock <= 3 && p.estado).length
 
   const cargarIndicadores = useCallback(async () => {
     try {
@@ -63,9 +68,15 @@ export default function AdminDashboardPage() {
         (r) => r.estado !== 'entregado' && r.estado !== 'cancelado',
       ).length
 
-      const stockBajo = productos.filter((p) => p.stock <= 3 && p.estado).length
+      const productosRegistrados = productos.filter((p) => p.estado).length
 
-      setIndicadores({ ventasHoy, facturasPendientes, reparacionesCurso, stockBajo })
+      setIndicadores({
+        ventasHoy,
+        facturasPendientes,
+        reparacionesCurso,
+        stockBajo: productoStockBajo(productos),
+        productosRegistrados,
+      })
     } catch (err) {
       toast.error(mensajeError(err, 'No se pudieron cargar los indicadores.'))
     }
@@ -81,7 +92,7 @@ export default function AdminDashboardPage() {
 
       const alertas = []
 
-      // Facturas con saldo pendiente (simplificado: facturas no anuladas)
+      // Facturas con saldo pendiente (últimas 3 no anuladas/canceladas)
       facturas
         .filter((f) => !f.anulada && !f.cancelada)
         .slice(0, 3)
@@ -94,7 +105,7 @@ export default function AdminDashboardPage() {
           })
         })
 
-      // Reparaciones no entregadas
+      // Reparaciones no entregadas (últimas 3)
       reparaciones
         .filter((r) => r.estado !== 'entregado' && r.estado !== 'cancelado')
         .slice(0, 3)
@@ -107,7 +118,7 @@ export default function AdminDashboardPage() {
           })
         })
 
-      // Productos con stock bajo
+      // Productos con stock bajo (últimas 3)
       productos
         .filter((p) => p.stock <= 3 && p.estado)
         .slice(0, 3)
@@ -171,11 +182,21 @@ export default function AdminDashboardPage() {
 
   return (
     <section className="inicio">
+      {/* --- Encabezado Principal --- */}
       <header className="dashboard__cabecera">
         <div>
           <h1 className="modulo__titulo">Hola, {perfil?.nombre}</h1>
           <p className="modulo__descripcion">
             Panel de administración de Powertronic
+          </p>
+          {/* Fecha actual */}
+          <p className="dashboard__fecha">
+            {new Date().toLocaleDateString('es-ES', {
+              weekday: 'long',
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })}
           </p>
         </div>
         <button type="button" className="btn btn--secundario btn--sm" onClick={recargar}>
@@ -202,7 +223,14 @@ export default function AdminDashboardPage() {
         </select>
       </div>
 
-      <section aria-label="Resumen" className="dashboard__stats">
+      {/* --- Tarjetas de Indicadores Generales --- */}
+      <section aria-label="Indicadores generales" className="dashboard__stats">
+        <StatCard
+          icono="📦"
+          titulo="Productos registrados"
+          valor={indicadores.productosRegistrados}
+          detalle="Total de productos activos"
+        />
         <StatCard
           icono="🧾"
           titulo="Ventas de hoy"
@@ -229,10 +257,11 @@ export default function AdminDashboardPage() {
         />
       </section>
 
+      {/* --- Resumen de Actividad --- */}
       {alertas.length > 0 && (
-        <section className="dashboard__alertas">
-          <h2 className="dashboard__alertas__titulo">Alertas</h2>
-          <div className="dashboard__alertas__lista">
+        <section aria-label="Actividad reciente" className="dashboard__actividad">
+          <h2 className="dashboard__actividad__titulo">Actividad reciente</h2>
+          <div className="dashboard__actividad__lista">
             {alertas.map((alerta, i) => (
               <div key={i} className="alerta alerta--aviso" role="alert">
                 <strong>{alerta.titulo}</strong>
@@ -250,6 +279,7 @@ export default function AdminDashboardPage() {
         Los datos se actualizan desde Supabase. Seleccione una sucursal para filtrar las estadísticas.
       </p>
 
+      {/* --- Accesos Rápidos --- */}
       <section aria-label="Accesos rápidos" className="dashboard__accesos">
         <h2 className="dashboard__accesos__titulo">Accesos rápidos</h2>
         {MENU_ADMIN.map((grupo) => {
