@@ -110,6 +110,11 @@ export default function TecnicoOrdenDetallePage() {
       setError('Esta orden ya fue entregada previamente.')
       return
     }
+    // Regla de negocio: no se puede entregar sin factura asociada
+    if (estado === 'entregado' && !orden?.id_factura) {
+      setError('No se puede entregar el equipo: la orden está pendiente de facturación. El vendedor debe generar la factura antes de la entrega.')
+      return
+    }
     setGuardando(true)
     actualizarEstado(idReparacion, estado)
       .then(() => {
@@ -191,6 +196,11 @@ export default function TecnicoOrdenDetallePage() {
   }
 
   const confirmarEntrega = () => {
+    // Regla de negocio: no se puede entregar sin factura asociada
+    if (!orden?.id_factura) {
+      setError('No se puede entregar el equipo: la orden está pendiente de facturación. El vendedor debe generar la factura antes de la entrega.')
+      return
+    }
     if (!window.confirm('¿Confirmar la entrega del equipo al cliente? Esta acción registrará la fecha y hora de entrega y no se puede deshacer.')) return
     setGuardando(true)
     actualizarEstado(idReparacion, 'entregado')
@@ -340,6 +350,12 @@ export default function TecnicoOrdenDetallePage() {
           <strong>{fechaEntrega}</strong>
         </article>
         <article className="tarjeta orden-dato">
+          <p>Factura</p>
+          <strong style={{ color: orden.id_factura ? 'var(--exito)' : 'var(--aviso)' }}>
+            {orden.id_factura ? `Asociada (N° ${orden.id_factura})` : 'Pendiente'}
+          </strong>
+        </article>
+        <article className="tarjeta orden-dato">
           <p>Cliente</p>
           <strong>
             {orden.cliente
@@ -372,14 +388,30 @@ export default function TecnicoOrdenDetallePage() {
               <Icono nombre="diagnostico" tamano={16} /> Registrar diagnóstico
             </button>
             {orden.estado === 'completado' && orden.estado !== 'entregado' && puedeCambiarEstado ? (
-              <button
-                type="button"
-                className="btn btn--primario btn--sm"
-                onClick={() => confirmarEntrega()}
-                disabled={guardando || orden.estado === 'entregado' || !puedeCambiarEstado}
-              >
-                <Icono nombre="entrega" tamano={16} /> Entregar equipo
-              </button>
+              <>
+                {!orden.id_factura && (
+                  <div className="alerta alerta--aviso" role="status">
+                    <span>
+                      Este equipo todavía no puede entregarse: la orden está
+                      pendiente de facturación. El vendedor debe generar la
+                      factura antes de que el técnico pueda entregar.
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="btn btn--primario btn--sm"
+                  onClick={() => confirmarEntrega()}
+                  disabled={
+                    guardando ||
+                    orden.estado === 'entregado' ||
+                    !puedeCambiarEstado ||
+                    !orden.id_factura
+                  }
+                >
+                  <Icono nombre="entrega" tamano={16} /> Entregar equipo
+                </button>
+              </>
             ) : null}
             {orden.estado === 'completado' || orden.estado === 'entregado' ? (
               <button
@@ -423,7 +455,9 @@ export default function TecnicoOrdenDetallePage() {
                 orden.estado === 'cancelado' ||
                 !puedeCambiarEstado ||
                 (adminSoloCancelar && clave !== 'cancelado') ||
-                (clave === 'entregado' && orden.estado !== 'completado')
+                (clave === 'entregado' && orden.estado !== 'completado') ||
+                // No se puede entregar una orden sin factura asociada
+                (clave === 'entregado' && !orden.id_factura)
               return (
                 <button
                   key={clave}

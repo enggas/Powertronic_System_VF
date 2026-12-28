@@ -220,6 +220,24 @@ export async function actualizarEstado(id, nuevoEstado) {
     throw new Error('Esta orden ya fue entregada previamente.')
   }
 
+  // Regla de negocio: una reparación solo puede entregarse si tiene una
+  // factura asociada (reparaciones.id_factura). Esta validación se refuerza
+  // en la base de datos con el trigger trg_estado_reparacion_requiere_factura.
+  if (nuevoEstado === 'entregado') {
+    const { data: reparacion, error: errorReparacion } = await supabase
+      .from('reparaciones')
+      .select('id_factura')
+      .eq('id_reparacion', id)
+      .single()
+    if (errorReparacion) throw errorReparacion
+    if (!reparacion || reparacion.id_factura == null) {
+      throw new Error(
+        'No se puede entregar el equipo: la orden no tiene una factura asociada. ' +
+        'El vendedor debe generar la factura antes de la entrega.'
+      )
+    }
+  }
+
   if (existente && existente.length > 0) {
     const { error } = await supabase
       .from('estado_reparacion')
