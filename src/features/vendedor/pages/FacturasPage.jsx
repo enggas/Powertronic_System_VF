@@ -10,7 +10,14 @@ import {
 import { crearAbono } from '../services/abonosService'
 import { obtenerEstadoFactura, puedeAbonarFactura } from '../utils/estadoFactura'
 import { obtenerDetalleFactura } from '../../facturas/services/facturaService'
-import { normalizarArticulosFactura, calcularSaldoFactura as calcularSaldoDesdeDetalle } from '../../facturas/utils/articulosFactura'
+import {
+  normalizarArticulosFactura,
+  calcularSaldoFactura as calcularSaldoDesdeDetalle,
+  puedeEditarFactura,
+  calcularDesgloseFactura,
+} from '../../facturas/utils/articulosFactura'
+import DetalleReparacionesFactura from '../../facturas/components/DetalleReparacionesFactura'
+import SelectorReparacionesFactura from '../../facturas/components/SelectorReparacionesFactura'
 import '../vendedor.css'
 
 const dolares = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -30,6 +37,7 @@ export default function FacturasPage() {
   const [detalleAbierto, setDetalleAbierto] = useState(false)
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
   const [pdfPendienteId, setPdfPendienteId] = useState(null)
+  const [selectorAbierto, setSelectorAbierto] = useState(false)
 
   const recargar = () => {
     setError('')
@@ -304,16 +312,32 @@ export default function FacturasPage() {
           onCerrar={cerrarDetalle}
           onDescargarPdf={() => descargarPdf(detalle.id_factura)}
           generandoPdf={pdfPendienteId === detalle.id_factura}
+          onAgregarReparaciones={() => setSelectorAbierto(true)}
+        />
+      )}
+
+      {selectorAbierto && detalle && (
+        <SelectorReparacionesFactura
+          abierto
+          idFactura={detalle.id_factura}
+          numFactura={detalle.num_factura}
+          onCerrar={() => setSelectorAbierto(false)}
+          onAsignadas={async () => {
+            setDetalle(await obtenerDetalleFactura(detalle.id_factura))
+            recargar()
+          }}
         />
       )}
     </section>
   )
 }
 
-function DetalleFacturaModal({ detalle, onCerrar, onDescargarPdf, generandoPdf }) {
+function DetalleFacturaModal({ detalle, onCerrar, onDescargarPdf, generandoPdf, onAgregarReparaciones }) {
   const estado = obtenerEstadoFactura(detalle)
   const articulos = normalizarArticulosFactura(detalle)
   const { abonados, saldo } = calcularSaldoDesdeDetalle(detalle)
+  const desglose = calcularDesgloseFactura(detalle)
+  const editable = puedeEditarFactura(detalle)
   const tasa = Number(detalle.tasa_cambio) || 0
   const cliente = detalle.cliente
   const nombreCliente = [cliente?.nombres, cliente?.apellidos].filter(Boolean).join(' ')
@@ -383,7 +407,7 @@ function DetalleFacturaModal({ detalle, onCerrar, onDescargarPdf, generandoPdf }
           </dl>
 
           <div className="detalle-factura__seccion">
-            <h3>Artículos vendidos ({articulos.length})</h3>
+            <h3>Productos y componentes ({articulos.length})</h3>
             {articulos.length === 0 ? (
               <p className="detalle-factura__vacio">Esta factura no tiene artículos registrados.</p>
             ) : (
@@ -423,13 +447,25 @@ function DetalleFacturaModal({ detalle, onCerrar, onDescargarPdf, generandoPdf }
             )}
           </div>
 
+          <div className="detalle-factura__seccion">
+            <DetalleReparacionesFactura factura={detalle} />
+          </div>
+
           <dl className="detalle-factura__totales">
+            <div className="detalle-factura__total">
+              <dt>Productos</dt>
+              <dd>{formatoMoneda(desglose.productos)}</dd>
+            </div>
+            <div className="detalle-factura__total">
+              <dt>Reparaciones (sin IVA)</dt>
+              <dd>{formatoMoneda(desglose.reparaciones)}</dd>
+            </div>
             <div className="detalle-factura__total">
               <dt>Subtotal</dt>
               <dd>{formatoMoneda(detalle.subtotal_cs)}</dd>
             </div>
             <div className="detalle-factura__total">
-              <dt>IVA (15%)</dt>
+              <dt>IVA (15% solo productos)</dt>
               <dd>{formatoMoneda(detalle.iva)}</dd>
             </div>
             <div className="detalle-factura__total detalle-factura__total--destacado">
@@ -481,6 +517,15 @@ function DetalleFacturaModal({ detalle, onCerrar, onDescargarPdf, generandoPdf }
           <button type="button" className="btn btn--secundario" onClick={onCerrar}>
             Cerrar
           </button>
+          {editable && (
+            <button
+              type="button"
+              className="btn btn--secundario"
+              onClick={onAgregarReparaciones}
+            >
+              Agregar reparaciones
+            </button>
+          )}
           <button
             type="button"
             className="btn btn--primario"

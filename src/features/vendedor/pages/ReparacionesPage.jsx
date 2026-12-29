@@ -20,6 +20,7 @@ import {
 import { obtenerEstadoFactura } from '../utils/estadoFactura'
 import { calcularSaldoFactura } from '../../facturas/utils/articulosFactura'
 import { obtenerDetalleFactura } from '../../facturas/services/facturaService'
+import AsignarFacturaReparacionModal from '../../facturas/components/AsignarFacturaReparacionModal'
 import '../vendedor.css'
 import '../reparaciones.css'
 
@@ -70,6 +71,9 @@ export default function ReparacionesPage() {
 
   // Mensaje de éxito persistente tras facturar
   const [exito, setExito] = useState(null)
+
+  // Asignación de una orden a una factura existente (A1)
+  const [ordenParaAsignar, setOrdenParaAsignar] = useState(null)
 
   const recargar = useCallback(() => {
     setError('')
@@ -248,42 +252,15 @@ export default function ReparacionesPage() {
   }
 
   // ==================== PDF ====================
-
-  // La factura de una reparación no tiene det_ventas de productos: sus
-  // artículos son la mano de obra y los repuestos de la orden. Se adaptan a
-  // la estructura que ya entiende el generador de PDF compartido.
-  const adaptarFacturaReparacion = (detalleFactura, orden) => {
-    const items = [
-      {
-        cantidad: 1,
-        total_cs: Number(orden?.costo_cs || 0),
-        producto: {
-          nombre_prod: `Mano de obra — Orden ORD-${orden?.id_reparacion ?? ''}`,
-        },
-      },
-      ...(orden?.repuestos ?? []).map((r) => {
-        const cantidad = Math.max(1, Number(r.cantidad || 1))
-        return {
-          cantidad,
-          total_cs: Number(r.costo_repuesto_cs || 0) * cantidad,
-          producto: {
-            nombre_prod:
-              r.componentes?.nombre_componente || `Repuesto #${r.id_repuesto}`,
-          },
-        }
-      }),
-    ]
-    return { ...detalleFactura, det_ventas: items }
-  }
+  // obtenerDetalleFactura ya incluye reparaciones, diagnóstico y repuestos:
+  // el generador compartido muestra todos los conceptos sin adaptaciones.
 
   const descargarPdfConsulta = async () => {
     if (!consulta?.factura) return
     setPdfPendiente(true)
     try {
       const { generarPdfFactura } = await import('../../facturas/utils/facturaPdf')
-      const archivo = generarPdfFactura(
-        adaptarFacturaReparacion(consulta.factura, consulta.orden),
-      )
+      const archivo = generarPdfFactura(consulta.factura)
       toast.exito(`PDF descargado: ${archivo}`)
     } catch (err) {
       toast.error(mensajeError(err, 'No se pudo generar el PDF de la factura.'))
@@ -300,9 +277,7 @@ export default function ReparacionesPage() {
         import('../../facturas/utils/facturaPdf'),
         obtenerDetalleFactura(exito.factura.id_factura),
       ])
-      const archivo = generarPdfFactura(
-        adaptarFacturaReparacion(detalleFactura, exito.orden),
-      )
+      const archivo = generarPdfFactura(detalleFactura)
       toast.exito(`PDF descargado: ${archivo}`)
     } catch (err) {
       toast.error(mensajeError(err, 'No se pudo generar el PDF de la factura.'))
@@ -477,15 +452,26 @@ export default function ReparacionesPage() {
                             Ver factura
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            className="btn btn--primario btn--sm"
-                            onClick={() => abrirFacturacion(orden)}
-                            disabled={presentacion.clave === 'sin_mano_obra'}
-                            title={motivo || 'Generar factura de la orden'}
-                          >
-                            Facturar
-                          </button>
+                          <div className="acciones-fila">
+                            <button
+                              type="button"
+                              className="btn btn--primario btn--sm"
+                              onClick={() => abrirFacturacion(orden)}
+                              disabled={presentacion.clave === 'sin_mano_obra'}
+                              title={motivo || 'Generar factura de la orden'}
+                            >
+                              Facturar
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--secundario btn--sm"
+                              onClick={() => setOrdenParaAsignar(orden)}
+                              disabled={presentacion.clave === 'sin_mano_obra'}
+                              title="Asignar esta orden a una factura existente sin abonos"
+                            >
+                              Asignar a factura
+                            </button>
+                          </div>
                         )}
                       </div>
                     </td>
@@ -657,7 +643,7 @@ export default function ReparacionesPage() {
                 <dd>{formatoMoneda(totales?.subtotal ?? 0)}</dd>
               </div>
               <div className="detalle-factura__total">
-                <dt>IVA (15 %)</dt>
+                <dt>IVA (reparaciones exentas)</dt>
                 <dd>{formatoMoneda(totales?.iva ?? 0)}</dd>
               </div>
               <div className="detalle-factura__total detalle-factura__total--destacado">
@@ -701,7 +687,7 @@ export default function ReparacionesPage() {
           ordenDetalle
             ? `Se generará la factura de la orden ORD-${ordenDetalle.id_reparacion} por ${formatoMoneda(
                 totales?.total ?? 0,
-              )} (IVA incluido) y quedará asociada a la orden. ¿Desea continuar?`
+              )} (sin IVA sobre reparaciones) y quedará asociada a la orden. ¿Desea continuar?`
             : ''
         }
         textoConfirmar="Generar factura"
@@ -763,7 +749,7 @@ export default function ReparacionesPage() {
                 <dd>{formatoMoneda(consulta.factura?.subtotal_cs)}</dd>
               </div>
               <div className="detalle-factura__total">
-                <dt>IVA (15 %)</dt>
+                <dt>IVA (solo productos)</dt>
                 <dd>{formatoMoneda(consulta.factura?.iva)}</dd>
               </div>
               <div className="detalle-factura__total detalle-factura__total--destacado">
@@ -800,6 +786,15 @@ export default function ReparacionesPage() {
           </div>
         )}
       </Modal>
+
+      {ordenParaAsignar && (
+        <AsignarFacturaReparacionModal
+          abierto
+          orden={ordenParaAsignar}
+          onCerrar={() => setOrdenParaAsignar(null)}
+          onAsignada={recargar}
+        />
+      )}
     </section>
   )
 }

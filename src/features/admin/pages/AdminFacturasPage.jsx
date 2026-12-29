@@ -11,7 +11,13 @@ import {
   listarSucursales,
 } from '../services/adminService'
 import { obtenerDetalleFactura } from '../../facturas/services/facturaService'
-import { normalizarArticulosFactura } from '../../facturas/utils/articulosFactura'
+import {
+  normalizarArticulosFactura,
+  puedeEditarFactura,
+  calcularDesgloseFactura,
+} from '../../facturas/utils/articulosFactura'
+import DetalleReparacionesFactura from '../../facturas/components/DetalleReparacionesFactura'
+import SelectorReparacionesFactura from '../../facturas/components/SelectorReparacionesFactura'
 import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { formatoMoneda, formatoFecha } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
@@ -42,6 +48,10 @@ export default function AdminFacturasPage() {
   const [anulandoId, setAnulandoId] = useState(null)
   const [motivoAnulacion, setMotivoAnulacion] = useState('')
   const [facturaParaAnular, setFacturaParaAnular] = useState(null)
+
+  // Asignación de reparaciones y PDF
+  const [selectorAbierto, setSelectorAbierto] = useState(false)
+  const [pdfPendiente, setPdfPendiente] = useState(false)
 
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
@@ -145,6 +155,35 @@ export default function AdminFacturasPage() {
     }
   }
 
+  const descargarPdf = async () => {
+    if (!facturaSeleccionada?.id_factura) return
+    setPdfPendiente(true)
+    try {
+      const [{ generarPdfFactura }, detalleCompleto] = await Promise.all([
+        import('../../facturas/utils/facturaPdf'),
+        obtenerDetalleFactura(facturaSeleccionada.id_factura),
+      ])
+      const archivo = generarPdfFactura(detalleCompleto)
+      toast.exito(`PDF descargado: ${archivo}`)
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudo generar el PDF de la factura.'))
+    } finally {
+      setPdfPendiente(false)
+    }
+  }
+
+  const recargarDetalle = async () => {
+    if (!facturaSeleccionada?.id_factura) return
+    const detalle = await obtenerDetalleFactura(facturaSeleccionada.id_factura)
+    setFacturaSeleccionada(detalle)
+    const abonosData = await listarAbonosFactura(facturaSeleccionada.id_factura)
+    setAbonos(abonosData ?? [])
+    const total = Number(detalle.total_cs || 0)
+    const abonados = abonosData?.reduce((sum, a) => sum + (Number(a.abono_total) || 0), 0) ?? 0
+    setSaldoInfo({ total, abonados, saldo: total - abonados })
+    recargar()
+  }
+
   const solicitarAnulacion = (factura) => {
     setFacturaParaAnular(factura)
     setMotivoAnulacion('')
@@ -195,8 +234,10 @@ export default function AdminFacturasPage() {
     )
   }
 
-  // Artículos de la factura en visualización, normalizados desde det_ventas
+  // Conceptos de la factura en visualización, normalizados desde registros reales
   const articulosModal = normalizarArticulosFactura(facturaSeleccionada)
+  const desgloseModal = calcularDesgloseFactura(facturaSeleccionada)
+  const editableModal = puedeEditarFactura(facturaSeleccionada)
 
   return (
     <section className="modulo">
@@ -372,13 +413,21 @@ export default function AdminFacturasPage() {
 
             <div className="campo">
               <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>Resumen de montos</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem', marginBottom: '0.75rem' }}>
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Productos</p>
+                  <p style={{ fontWeight: '600' }}>{formatoMoneda(desgloseModal.productos)}</p>
+                </div>
+                <div>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Reparaciones (sin IVA)</p>
+                  <p style={{ fontWeight: '600' }}>{formatoMoneda(desgloseModal.reparaciones)}</p>
+                </div>
                 <div>
                   <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>Subtotal</p>
                   <p style={{ fontWeight: '600' }}>{formatoMoneda(facturaSeleccionada.subtotal_cs)}</p>
                 </div>
                 <div>
-                  <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>IVA</p>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--gris-500)', marginBottom: '0.25rem' }}>IVA (15% productos)</p>
                   <p style={{ fontWeight: '600' }}>{formatoMoneda(facturaSeleccionada.iva)}</p>
                 </div>
                 <div>
@@ -394,11 +443,20 @@ export default function AdminFacturasPage() {
                   </div>
                 )}
               </div>
+              {editableModal && (
+                <button
+                  type="button"
+                  className="btn btn--primario btn--sm"
+                  onClick={() => setSelectorAbierto(true)}
+                >
+                  Agregar reparaciones
+                </button>
+              )}
             </div>
 
             <div className="campo" style={{ marginTop: '1rem' }}>
               <p style={{ fontWeight: '600', color: 'var(--gris-700)', marginBottom: '0.5rem' }}>
-                Productos vendidos ({articulosModal.length})
+                Productos y componentes ({articulosModal.length})
               </p>
               {articulosModal.length > 0 ? (
                 <table className="tabla" style={{ width: '100%', marginTop: '0.5rem' }}>
@@ -446,6 +504,21 @@ export default function AdminFacturasPage() {
               ) : (
                 <p style={{ color: 'var(--gris-500)', fontStyle: 'italic' }}>Sin detalle de productos vendidos.</p>
               )}
+            </div>
+
+            <div className="campo" style={{ marginTop: '1rem' }}>
+              <DetalleReparacionesFactura factura={facturaSeleccionada} />
+            </div>
+
+            <div className="campo" style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn--secundario btn--sm"
+                onClick={descargarPdf}
+                disabled={pdfPendiente}
+              >
+                {pdfPendiente ? 'Generando PDF…' : 'Descargar PDF'}
+              </button>
             </div>
 
             {!facturaSeleccionada.anulada && !facturaSeleccionada.cancelada && (
@@ -561,7 +634,7 @@ export default function AdminFacturasPage() {
       <ConfirmModal
         abierto={Boolean(facturaParaAnular)}
         titulo="Anular factura"
-        mensaje={`¿Está seguro de anular la factura “${facturaParaAnular?.num_factura || ''}”? Esta acción no se puede deshacer.`}
+        mensaje={`¿Está seguro de anular la factura “${facturaParaAnular?.num_factura || ''}”? Las reparaciones asociadas quedarán desvinculadas (sin eliminarse) para poder facturarlas en otra factura. Esta acción no se puede deshacer.`}
         textoConfirmar="Anular"
         peligro={true}
         procesando={anulandoId === facturaParaAnular?.id_factura}
@@ -571,6 +644,16 @@ export default function AdminFacturasPage() {
           setMotivoAnulacion('')
         }}
       />
+
+      {selectorAbierto && facturaSeleccionada && (
+        <SelectorReparacionesFactura
+          abierto
+          idFactura={facturaSeleccionada.id_factura}
+          numFactura={facturaSeleccionada.num_factura}
+          onCerrar={() => setSelectorAbierto(false)}
+          onAsignadas={recargarDetalle}
+        />
+      )}
     </section>
   )
 }

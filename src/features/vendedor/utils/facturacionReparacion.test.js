@@ -60,13 +60,13 @@ test('total de repuestos suma costo unitario por cantidad', () => {
   assert.equal(totalRepuestosReparacion(), 0)
 })
 
-test('totales usan la misma regla de las ventas: subtotal + IVA 15%', () => {
+test('totales de reparación no generan IVA (IVA 15% solo para productos)', () => {
   const t = calcularTotalesReparacion({ manoObra: 500, repuestos: 100, tasaCambio: 36.8 })
   assert.equal(t.subtotal, 600)
-  assert.equal(t.iva, 90)
-  assert.equal(t.total, 690)
+  assert.equal(t.iva, 0)
+  assert.equal(t.total, 600)
   assert.equal(t.subtotalD, 16.3)
-  assert.equal(t.totalD, 18.75)
+  assert.equal(t.totalD, 16.3)
   assert.equal(t.tasaValida, true)
   assert.equal(TASA_IVA, 0.15)
 })
@@ -83,7 +83,7 @@ test('tasa inválida marca los montos en dólares como no calculables', () => {
   const t = calcularTotalesReparacion({ manoObra: 500, repuestos: 0, tasaCambio: 0 })
   assert.equal(t.tasaValida, false)
   assert.equal(t.totalD, 0)
-  assert.equal(t.total, 575)
+  assert.equal(t.total, 500)
 })
 
 test('calcular totales no muta los datos recibidos', () => {

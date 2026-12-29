@@ -1,13 +1,15 @@
+import { estadoReparacionPorBooleans, ESTADOS_REPARACION, montoFacturableReparacion } from './reparacionesFactura.js'
+
 /* --------------------------------------------------------------------------
-   Normalización de los artículos vendidos de una factura (det_ventas).
+   Normalización de los conceptos de una factura:
+     - artículos vendidos (det_ventas): productos, componentes y unidades.
+     - reparaciones (reparaciones + estado_reparacion + diagnostico_reparacion
+       + det_reparaciones): mano de obra, repuestos e información de la orden.
 
-   Cada fila de det_ventas referencia a lo sumo un tipo de artículo. Aquí se
-   resuelve un único formato { tipo, nombre, serial, detalle, imagen,
-   cantidad, precioUnitario, totalCs, totalD } para reutilizar en el detalle
-   (admin y vendedor) y en el PDF.
-
-   El precio unitario se deriva del total de la línea (total_cs / cantidad):
-   det_ventas no almacena un campo de precio unitario ni de descuento.
+   El precio unitario de los artículos se deriva del total de la línea
+   (total_cs / cantidad): det_ventas no almacena un campo de precio unitario
+   ni de descuento. El costo de una reparación es el importe congelado al
+   facturar (C8), no el costo vigente de la orden.
    -------------------------------------------------------------------------- */
 
 const numero = (valor) => Number(valor) || 0
@@ -96,6 +98,84 @@ export function normalizarArticuloVenta(linea) {
 /** Convierte det_ventas de una factura en artículos normalizados. */
 export function normalizarArticulosFactura(factura) {
   return (factura?.det_ventas ?? []).map(normalizarArticuloVenta)
+}
+
+const nombrePersona = (persona) =>
+  [persona?.nombre ?? persona?.nombres, persona?.apellidos].filter(Boolean).join(' ')
+
+/** Convierte las reparaciones vinculadas a una factura en conceptos normalizados. */
+export function normalizarReparacionesFactura(factura) {
+  return (factura?.reparaciones ?? []).map((rep) => {
+    const estadoBooleans = Array.isArray(rep.estado_reparacion)
+      ? rep.estado_reparacion[0]
+      : rep.estado_reparacion
+    const claveEstado = estadoReparacionPorBooleans(estadoBooleans)
+    const diagnosticos = Array.isArray(rep.diagnostico_reparacion)
+      ? rep.diagnostico_reparacion
+      : rep.diagnostico_reparacion
+        ? [rep.diagnostico_reparacion]
+        : []
+    const diagnosticoReciente = diagnosticos.slice().sort((a, b) => {
+      const fa = a.fecha_diagnostico ? new Date(a.fecha_diagnostico).getTime() : 0
+      const fb = b.fecha_diagnostico ? new Date(b.fecha_diagnostico).getTime() : 0
+      return fb - fa
+    })[0]
+
+    const repuestos = (rep.det_reparaciones ?? []).map((d) => ({
+      id_det_reparacion: d.id_det_reparacion,
+      nombre: d.repuesto?.nombre_componente || (d.id_repuesto ? `Componente #${d.id_repuesto}` : 'Repuesto'),
+      serial: d.repuesto?.codigo_serial || '',
+      datosProducto: d.datos_producto || '',
+      trabajo: d.det_reparacion || '',
+      cantidad: Math.max(1, numero(d.cantidad) || 1),
+      costoUnitarioCs: numero(d.costo_repuesto_cs),
+      totalCs: numero(d.costo_repuesto_cs) * Math.max(1, numero(d.cantidad) || 1),
+    }))
+
+    const trabajos = repuestos
+      .map((r) => r.trabajo)
+      .filter((texto, indice, arr) => texto && arr.indexOf(texto) === indice)
+
+    return {
+      idReparacion: rep.id_reparacion,
+      identificador: `ORD-${rep.id_reparacion}`,
+      cliente: nombrePersona(rep.cliente) || 'Cliente general',
+      equipo: rep.datos_equipo || '',
+      problemaReportado: rep.problema_reportado || '',
+      accesorios: rep.accesorios || '',
+      diagnostico: diagnosticoReciente?.observaciones || '',
+      hallazgos: diagnosticoReciente?.hallazgos || '',
+      trabajoRealizado: trabajos.join(' · '),
+      repuestos,
+      tecnico: nombrePersona(rep.tecnico) || 'Sin técnico asignado',
+      fechaRecepcion: rep.fecha_orden || '',
+      fechaEntrega: rep.fecha_entrega || '',
+      costoCs: montoFacturableReparacion(rep),
+      importeCongelado: rep.monto_facturable_congelado === true,
+      claveEstado,
+      estado: ESTADOS_REPARACION[claveEstado] ?? claveEstado,
+    }
+  })
+}
+
+/**
+ * Una factura admite incorporar, eliminar o modificar conceptos únicamente si
+ * está pendiente, no anulada y no tiene ningún abono registrado (B4 y B5).
+ */
+export function puedeEditarFactura(factura) {
+  if (!factura) return false
+  if (factura.anulada === true || factura.cancelada === true) return false
+  return (factura.pagos_factura?.length ?? 0) === 0
+}
+
+/** Desglose de importes según la regla acordada (IVA solo sobre productos). */
+export function calcularDesgloseFactura(factura) {
+  const productos = normalizarArticulosFactura(factura).reduce((s, a) => s + a.totalCs, 0)
+  const reparaciones = normalizarReparacionesFactura(factura).reduce((s, r) => s + r.costoCs, 0)
+  const subtotal = Math.round((productos + reparaciones) * 100) / 100
+  const iva = Math.round(productos * 0.15 * 100) / 100
+  const total = Math.round((subtotal + iva) * 100) / 100
+  return { productos, reparaciones, subtotal, iva, total }
 }
 
 /** Saldo pendiente de una factura a partir de sus abonos. */

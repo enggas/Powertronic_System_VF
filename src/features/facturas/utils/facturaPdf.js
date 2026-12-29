@@ -2,16 +2,21 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatoMoneda, formatoFecha } from '../../productos/utils/formato'
 import { obtenerEstadoFactura } from '../../vendedor/utils/estadoFactura'
-import { normalizarArticulosFactura, calcularSaldoFactura } from './articulosFactura'
+import {
+  normalizarArticulosFactura,
+  normalizarReparacionesFactura,
+  calcularDesgloseFactura,
+  calcularSaldoFactura,
+} from './articulosFactura'
 
 /* --------------------------------------------------------------------------
    Generación del PDF de una factura (solo lectura: no modifica registros).
 
    Usa los datos reales de la factura obtenidos con
    obtenerDetalleFactura(): cabecera Powertronic, número, fecha, estado,
-   cliente, vendedor, sucursal, artículos vendidos con cantidades y precios,
-   subtotal, IVA, total en córdobas y en dólares cuando existe tasa de
-   cambio.
+   cliente, vendedor, sucursal, artículos vendidos, servicios de reparación,
+   subtotal, IVA (solo sobre productos), total en córdobas y en dólares
+   según la tasa de cambio registrada en la factura.
    -------------------------------------------------------------------------- */
 
 const dolares = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -129,7 +134,7 @@ export function generarPdfFactura(factura) {
   })
   y += 32
 
-  // ==================== Artículos ====================
+  // ==================== Productos y componentes ====================
   const articulos = normalizarArticulosFactura(factura)
   const filas = articulos.map((articulo) => {
     const descripcion = [articulo.nombre, articulo.detalle].filter(Boolean).join(' · ')
@@ -142,12 +147,18 @@ export function generarPdfFactura(factura) {
     ]
   })
 
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(10)
+  doc.setTextColor(...AZUL_700)
+  doc.text('PRODUCTOS Y COMPONENTES', margen, y)
+  y += 4
+
   autoTable(doc, {
     startY: y,
     head: [['Cant.', 'Descripción', 'P. unitario', 'Subtotal']],
     body: filas.length
       ? filas
-      : [['—', 'Sin artículos registrados en la factura', '—', '—']],
+      : [['—', 'Sin productos o componentes en la factura', '—', '—']],
     theme: 'striped',
     styles: { font: 'helvetica', fontSize: 9, cellPadding: 2.5, textColor: [31, 41, 51] },
     headStyles: { fillColor: AZUL_900, textColor: [255, 255, 255], fontStyle: 'bold' },
@@ -162,39 +173,112 @@ export function generarPdfFactura(factura) {
 
   y = doc.lastAutoTable.finalY + 8
 
-  // ==================== Totales ====================
-  const { abonados, saldo } = calcularSaldoFactura(factura)
-  const tasa = Number(factura.tasa_cambio) || 0
+  // ==================== Servicios de reparación ====================
+  const reparaciones = normalizarReparacionesFactura(factura)
+  const filasReparaciones = reparaciones.map((rep) => {
+    const equipo = [
+      rep.equipo ? `Equipo: ${rep.equipo}` : '',
+      rep.problemaReportado ? `Problema: ${rep.problemaReportado}` : '',
+      rep.accesorios ? `Accesorios: ${rep.accesorios}` : '',
+    ].filter(Boolean).join('\n') || '—'
+    const informe = [
+      rep.diagnostico ? `Diagnóstico: ${rep.diagnostico}` : '',
+      rep.hallazgos ? `Hallazgos: ${rep.hallazgos}` : '',
+      rep.trabajoRealizado ? `Trabajo: ${rep.trabajoRealizado}` : '',
+      'Repuestos: ' + (rep.repuestos.length
+        ? rep.repuestos
+            .map((r) => `${r.cantidad}× ${r.nombre}${r.trabajo ? ` (${r.trabajo})` : ''}`)
+            .join('; ')
+        : 'Sin repuestos'),
+    ].filter(Boolean).join('\n')
+    const responsable = [
+      `Técnico: ${rep.tecnico}`,
+      rep.fechaRecepcion ? `Recepción: ${formatoFecha(rep.fechaRecepcion)}` : '',
+      rep.fechaEntrega ? `Entrega: ${formatoFecha(rep.fechaEntrega)}` : '',
+      `Cliente: ${rep.cliente}`,
+    ].filter(Boolean).join('\n')
+    return [
+      `${rep.identificador}\n${rep.estado}`,
+      equipo,
+      informe,
+      responsable,
+      formatoMoneda(rep.costoCs),
+    ]
+  })
 
-  const cajas = [
-    { etiqueta: 'Subtotal', valor: formatoMoneda(factura.subtotal_cs) },
-    { etiqueta: 'IVA (15%)', valor: formatoMoneda(factura.iva) },
-    { etiqueta: 'Total', valor: formatoMoneda(factura.total_cs), destacado: true },
-  ]
-  if (tasa > 0) {
-    cajas.push({ etiqueta: `Total US$ (tasa ${tasa})`, valor: formatoDolar(factura.total_d) })
-  }
-
-  const anchoCaja = 42
-  const xInicio = 210 - margen - cajas.length * (anchoCaja + 4) + 4
-  cajas.forEach((caja, indice) => {
-    const x = xInicio + indice * (anchoCaja + 4)
-    if (caja.destacado) {
-      doc.setFillColor(...AZUL_900)
-      doc.setTextColor(255, 255, 255)
-    } else {
-      doc.setFillColor(242, 246, 251)
-      doc.setTextColor(31, 41, 51)
-    }
-    doc.roundedRect(x, y, anchoCaja, 18, 2, 2, 'F')
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8)
-    doc.text(caja.etiqueta, x + anchoCaja / 2, y + 6, { align: 'center' })
+  if (reparaciones.length > 0) {
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(10)
-    doc.text(caja.valor, x + anchoCaja / 2, y + 13, { align: 'center' })
-  })
-  y += 26
+    doc.setTextColor(...AZUL_700)
+    doc.text('SERVICIOS DE REPARACIÓN', margen, y)
+    y += 4
+
+    autoTable(doc, {
+      startY: y,
+      head: [['Orden', 'Equipo y problema', 'Diagnóstico / trabajo / repuestos', 'Responsable y fechas', 'Costo C$']],
+      body: filasReparaciones,
+      theme: 'striped',
+      styles: {
+        font: 'helvetica', fontSize: 7.5, cellPadding: 2,
+        textColor: [31, 41, 51], valign: 'top', overflow: 'linebreak',
+      },
+      headStyles: { fillColor: AZUL_700, textColor: [255, 255, 255], fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [242, 246, 251] },
+      columnStyles: {
+        0: { cellWidth: 22 },
+        1: { cellWidth: 39 },
+        2: { cellWidth: 60 },
+        3: { cellWidth: 39 },
+        4: { cellWidth: 22, halign: 'right' },
+      },
+      margin: { left: margen, right: margen },
+    })
+
+    y = doc.lastAutoTable.finalY + 8
+  }
+
+  // ==================== Totales ====================
+  const { abonados, saldo } = calcularSaldoFactura(factura)
+  const desglose = calcularDesgloseFactura(factura)
+  const tasa = Number(factura.tasa_cambio) || 0
+
+  const dibujarCajas = (cajas, anchoCaja) => {
+    const xInicio = 210 - margen - cajas.length * (anchoCaja + 4) + 4
+    cajas.forEach((caja, indice) => {
+      const x = xInicio + indice * (anchoCaja + 4)
+      if (caja.destacado) {
+        doc.setFillColor(...AZUL_900)
+        doc.setTextColor(255, 255, 255)
+      } else {
+        doc.setFillColor(242, 246, 251)
+        doc.setTextColor(31, 41, 51)
+      }
+      doc.roundedRect(x, y, anchoCaja, 17, 2, 2, 'F')
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(7.5)
+      doc.text(caja.etiqueta, x + anchoCaja / 2, y + 5.5, { align: 'center' })
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(9.5)
+      doc.text(caja.valor, x + anchoCaja / 2, y + 12, { align: 'center' })
+    })
+  }
+
+  dibujarCajas([
+    { etiqueta: 'Productos (C$)', valor: formatoMoneda(desglose.productos) },
+    { etiqueta: 'Reparaciones (C$)', valor: formatoMoneda(desglose.reparaciones) },
+    { etiqueta: 'Subtotal (C$)', valor: formatoMoneda(factura.subtotal_cs) },
+  ], 54)
+  y += 21
+
+  const filaFinal = [
+    { etiqueta: 'IVA 15% (productos)', valor: formatoMoneda(factura.iva) },
+    { etiqueta: 'Total C$', valor: formatoMoneda(factura.total_cs), destacado: true },
+  ]
+  if (tasa > 0) {
+    filaFinal.push({ etiqueta: `Total US$ (tasa ${tasa})`, valor: formatoDolar(factura.total_d) })
+  }
+  dibujarCajas(filaFinal, filaFinal.length === 3 ? 54 : 74)
+  y += 24
 
   // ==================== Pagos ====================
   if (abonados > 0) {

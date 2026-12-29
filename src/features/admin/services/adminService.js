@@ -465,12 +465,15 @@ export async function listarFacturasAdmin({ idSucursal } = {}) {
 // obtenerDetalleFactura vive en features/facturas/services/facturaService.js
 // (compartido entre los módulos de administrador y vendedor).
 
+// La anulación pasa por una RPC atómica que además desvincula las
+// reparaciones asociadas (sin eliminarlas) y valida que no haya abonos.
 export async function anularFactura(idFactura, motivo) {
-  const { error } = await supabase
-    .from('factura')
-    .update({ anulada: true, motivo_anulacion: motivo.trim(), fecha_anulacion: new Date().toISOString() })
-    .eq('id_factura', idFactura)
+  const { data, error } = await supabase.rpc('anular_factura_unificada', {
+    p_id_factura: Number(idFactura),
+    p_motivo: String(motivo ?? '').trim(),
+  })
   if (error) throw error
+  return data
 }
 
 export async function listarAbonosFactura(idFactura) {

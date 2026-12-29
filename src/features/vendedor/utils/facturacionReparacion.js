@@ -4,8 +4,9 @@
  * Responsabilidades (una sola fuente de verdad, reutilizada por la página):
  *   - Interpretar el estado de facturación de una orden.
  *   - Decidir si una orden puede facturarse y por qué no.
- *   - Calcular los totales con la misma regla de las ventas normales
- *     (subtotal sin IVA + IVA 15%) y su equivalente en dólares.
+ *   - Calcular los totales con la regla acordada: las reparaciones no
+ *     generan IVA (el IVA 15% se aplica solo a productos y componentes),
+ *     y su equivalente en dólares según la tasa de cambio de la factura.
  *
  * Datos que consume (registrados por el Técnico, sin modificar su módulo):
  *   - reparaciones.costo_cs          -> costo de mano de obra en córdobas.
@@ -18,6 +19,7 @@
  *      unitario por cantidad).
  */
 
+/** IVA aplicable a productos y componentes (las reparaciones están exentas). */
 export const TASA_IVA = 0.15
 
 export const ESTADO_FACTURACION = {
@@ -89,16 +91,16 @@ export function totalRepuestosReparacion(lineas = []) {
 const redondear = (valor) => Math.round(valor * 100) / 100
 
 /**
- * Totales de la reparación con la misma regla de las ventas:
- * subtotal sin IVA, IVA 15% y montos en dólares según la tasa.
+ * Totales de la reparación: mano de obra + repuestos sin IVA (las reparaciones
+ * no están sujetas al IVA de los productos) y montos en dólares según la tasa.
  */
 export function calcularTotalesReparacion({ manoObra = 0, repuestos = 0, tasaCambio = 0 }) {
   const tasa = Number(tasaCambio)
   const tasaValida = Number.isFinite(tasa) && tasa > 0
 
   const subtotal = redondear(Number(manoObra || 0) + Number(repuestos || 0))
-  const iva = redondear(subtotal * TASA_IVA)
-  const total = redondear(subtotal + iva)
+  const iva = 0
+  const total = subtotal
 
   return {
     subtotal,

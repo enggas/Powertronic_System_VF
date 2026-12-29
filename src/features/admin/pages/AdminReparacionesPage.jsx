@@ -13,6 +13,7 @@ import {
 } from '../services/adminService'
 import { formatoMoneda, formatoFecha } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
+import AsignarFacturaReparacionModal from '../../facturas/components/AsignarFacturaReparacionModal'
 import '../admin.css'
 
 const ESTADO_LABEL = {
@@ -53,6 +54,7 @@ export default function AdminReparacionesPage() {
   const [fechaEntrega, setFechaEntrega] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [guardarError, setGuardarError] = useState('')
+  const [ordenParaAsignar, setOrdenParaAsignar] = useState(null)
 
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
@@ -290,6 +292,19 @@ export default function AdminReparacionesPage() {
                           disabled={detalleAbierto || guardando}
                         >
                           Ver / Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--texto btn--sm"
+                          onClick={() => setOrdenParaAsignar(r)}
+                          disabled={detalleAbierto || guardando}
+                          title={
+                            r.id_factura
+                              ? 'Reasignar esta orden a otra factura (solo Administrador)'
+                              : 'Asignar esta orden a una factura existente'
+                          }
+                        >
+                          {r.id_factura ? 'Reasignar factura' : 'Asignar factura'}
                         </button>
                       </div>
                     </td>
@@ -551,6 +566,15 @@ export default function AdminReparacionesPage() {
           </>
         )}
       </Modal>
+
+      {ordenParaAsignar && (
+        <AsignarFacturaReparacionModal
+          abierto
+          orden={ordenParaAsignar}
+          onCerrar={() => setOrdenParaAsignar(null)}
+          onAsignada={recargar}
+        />
+      )}
     </section>
   )
 }
