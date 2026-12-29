@@ -1,0 +1,565 @@
+/* =========================================================
+   Dashboard del Administrador · Powertronic
+   ========================================================= */
+
+.admin-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  min-width: 0;
+  color: var(--admin-texto, #0f172a);
+}
+
+.admin-dashboard__estado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  color: #64748b;
+}
+
+/* ---------- Encabezado ---------- */
+.admin-dash__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-dash__saludo {
+  min-width: 0;
+}
+
+.admin-dash__saludo h1 {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+
+.admin-dash__descripcion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+  font-size: 0.88rem;
+  color: #64748b;
+}
+
+.admin-dash__separador {
+  color: #cbd5e1;
+}
+
+.admin-dash__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.admin-dash__select-wrap {
+  position: relative;
+}
+
+.admin-dash__select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 190px;
+  height: 40px;
+  padding: 0 2.25rem 0 0.85rem;
+  border: 1px solid #dbe2ea;
+  border-radius: 9px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.admin-dash__select:focus {
+  outline: none;
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+.admin-dash__select-icono {
+  position: absolute;
+  right: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+}
+
+.admin-dash__actualizar {
+  min-height: 40px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.86rem;
+  gap: 0.45rem;
+}
+
+/* ---------- Indicadores KPI ---------- */
+.admin-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.admin-kpi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.05rem 1.1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.admin-kpi__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.admin-kpi__titulo {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.3;
+}
+
+.admin-kpi__icono {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.admin-kpi__valor {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.admin-kpi__detalle {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.admin-kpi--alerta {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.admin-kpi--alerta .admin-kpi__icono {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.admin-kpi--alerta .admin-kpi__titulo,
+.admin-kpi--alerta .admin-kpi__detalle {
+  color: #b45309;
+}
+
+.admin-kpi--alerta .admin-kpi__valor {
+  color: #78350f;
+}
+
+/* ---------- Títulos de sección ---------- */
+.admin-seccion__titulo {
+  margin: 0 0 0.8rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* ---------- Actividad reciente ---------- */
+.admin-actividad {
+  min-width: 0;
+}
+
+.admin-actividad__contenedor {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.admin-actividad__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-actividad__fila {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 0.9rem 1.1rem;
+}
+
+.admin-actividad__fila + .admin-actividad__fila {
+  border-top: 1px solid #eef2f7;
+}
+
+.admin-actividad__icono {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.admin-actividad__icono--reparacion {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.admin-actividad__icono--stock {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.admin-actividad__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.admin-actividad__info strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-actividad__info span {
+  font-size: 0.8rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-badge--exito {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.admin-badge--aviso {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.admin-badge--error {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.admin-badge--azul {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.admin-badge--neutro {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.admin-actividad__detalle {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8rem;
+  border-color: #dbe2ea;
+  color: #334155;
+}
+
+.admin-actividad__vacio {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.88rem;
+  color: #64748b;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+/* ---------- Secciones del sistema ---------- */
+.admin-sistema {
+  min-width: 0;
+}
+
+.admin-sistema__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 1rem;
+}
+
+.seccion-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  min-width: 0;
+  padding: 1rem 1rem 0.85rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.seccion-card:hover {
+  border-color: #bfdbfe;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+}
+
+.seccion-card__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.seccion-card__icono {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.seccion-card__icono--inventario,
+.seccion-card__icono--administracion {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.seccion-card__icono--catalogos,
+.seccion-card__icono--formas-pago {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.seccion-card__icono--configuracion {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.seccion-card__titulo {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seccion-card__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.seccion-card__etiqueta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.seccion-card__etiqueta--enlace {
+  position: relative;
+  z-index: 1;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.seccion-card__etiqueta--enlace:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.seccion-card__descripcion {
+  flex: 1;
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+.seccion-card__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.1rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid #eef2f7;
+  color: #334155;
+  font-size: 0.79rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.seccion-card__pie:hover {
+  color: #1d4ed8;
+}
+
+.seccion-card__pie svg {
+  flex-shrink: 0;
+  color: #94a3b8;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.seccion-card:hover .seccion-card__pie svg {
+  color: #2563eb;
+  transform: translateX(2px);
+}
+
+.seccion-card__pie::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.seccion-card__pie:focus-visible {
+  outline: none;
+}
+
+.seccion-card__pie:focus-visible::after {
+  outline: 3px solid var(--azul-700, #1a4178);
+  outline-offset: 2px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+  .admin-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-actividad__fila {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+
+  .admin-actividad__info {
+    flex: 1 1 calc(100% - 48px);
+  }
+
+  .admin-actividad__info strong,
+  .admin-actividad__info span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-badge {
+    margin-left: 48px;
+    white-space: normal;
+  }
+
+  .admin-actividad__detalle {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-dash__cabecera {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-dash__saludo h1 {
+    font-size: 1.4rem;
+  }
+
+  .admin-dash__acciones {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-dash__select-wrap,
+  .admin-dash__select,
+  .admin-dash__actualizar {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-actividad__fila {
+    padding: 0.85rem;
+  }
+
+  .admin-badge {
+    margin-left: 0;
+  }
+
+  .admin-actividad__detalle {
+    width: 100%;
+    margin-left: 0;
+  }
+}

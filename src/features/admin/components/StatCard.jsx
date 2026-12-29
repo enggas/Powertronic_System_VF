@@ -1,14 +1,14 @@
-export default function StatCard({ icono, titulo, valor, detalle }) {
+export default function StatCard({ icono, titulo, valor, detalle, tono = '' }) {
   return (
-    <article className="stat">
-      <span className="stat__icono" aria-hidden="true">
-        {icono}
-      </span>
-      <div>
-        <p className="stat__titulo">{titulo}</p>
-        <p className="stat__valor">{valor}</p>
-        {detalle && <p className="stat__detalle">{detalle}</p>}
+    <article className={`admin-kpi ${tono ? `admin-kpi--${tono}` : ''}`}>
+      <div className="admin-kpi__cabecera">
+        <p className="admin-kpi__titulo">{titulo}</p>
+        <span className="admin-kpi__icono" aria-hidden="true">
+          {icono}
+        </span>
       </div>
+      <p className="admin-kpi__valor">{valor}</p>
+      {detalle && <p className="admin-kpi__detalle">{detalle}</p>}
     </article>
   )
 }

@@ -143,6 +143,103 @@ export const MENU_ADMIN = [
   },
 ]
 
+// Secciones del dashboard agrupadas para acceso rápido.
+// Cada módulo con ruta real enlaza a ella; los que no tienen ruta propia
+// se muestran solo como etiqueta informativa dentro de la sección.
+export const SECCIONES_SISTEMA = [
+  {
+    id: 'inventario',
+    nombre: 'Inventario',
+    descripcion: 'Equipos, piezas y existencias.',
+    icono: 'inventario',
+    ruta: '/admin/inventario',
+    modulos: [
+      { nombre: 'Productos', ruta: '/productos' },
+      { nombre: 'Inventario por sucursal', ruta: '/admin/inventario' },
+      { nombre: 'Componentes', ruta: '/admin/componentes' },
+    ],
+  },
+  {
+    id: 'administracion',
+    nombre: 'Administración',
+    descripcion: 'Gestión de personal y locales.',
+    icono: 'usuarios',
+    ruta: '/admin/usuarios',
+    modulos: [
+      { nombre: 'Usuarios', ruta: '/admin/usuarios' },
+      { nombre: 'Sucursales', ruta: '/admin/sucursales' },
+    ],
+  },
+  {
+    id: 'catalogos',
+    nombre: 'Catálogos',
+    descripcion: 'Atributos y tipologías de producto.',
+    icono: 'etiqueta',
+    ruta: '/admin/catalogo/marcas',
+    modulos: [
+      { nombre: 'Marcas', ruta: '/admin/catalogo/marcas' },
+      { nombre: 'Categorías', ruta: '/admin/catalogo/categorias' },
+      { nombre: 'Colores', ruta: '/admin/catalogo/colores' },
+    ],
+  },
+  {
+    id: 'formas-pago',
+    nombre: 'Formas de pago',
+    descripcion: 'Métodos y condiciones de pago.',
+    icono: 'tarjeta',
+    ruta: '/admin/catalogo/tiposPago',
+    modulos: [{ nombre: 'Tipos de pago', ruta: '/admin/catalogo/tiposPago' }],
+  },
+  {
+    id: 'compras',
+    nombre: 'Compras',
+    descripcion: 'Gestión de abastecimiento.',
+    icono: 'compras',
+    ruta: '/admin/compras',
+    modulos: [
+      { nombre: 'Proveedores' },
+      { nombre: 'Adquisiciones' },
+      { nombre: 'Abonos' },
+    ],
+  },
+  {
+    id: 'ventas',
+    nombre: 'Ventas y facturas',
+    descripcion: 'Facturación y registro de ventas.',
+    icono: 'facturas',
+    ruta: '/admin/facturas',
+    modulos: [
+      { nombre: 'Facturas', ruta: '/admin/facturas' },
+      { nombre: 'Consultas' },
+      { nombre: 'Abonos' },
+    ],
+  },
+  {
+    id: 'reparaciones',
+    nombre: 'Reparaciones',
+    descripcion: 'Servicio técnico y mantenimiento.',
+    icono: 'reparaciones',
+    ruta: '/admin/reparaciones',
+    modulos: [
+      { nombre: 'Órdenes' },
+      { nombre: 'Estados' },
+      { nombre: 'Entregas' },
+    ],
+  },
+  {
+    id: 'configuracion',
+    nombre: 'Configuración',
+    descripcion: 'Configuración general del sistema.',
+    icono: 'configuracion',
+    ruta: '/admin/configuracion',
+    modulos: [
+      { nombre: 'IVA' },
+      { nombre: 'Tasa de cambio' },
+      { nombre: 'Información del negocio' },
+    ],
+  },
+]
+
 export const MODULOS = MENU_ADMIN.flatMap((g) =>
   g.items.map((item) => ({ ...item, grupo: g.grupo })),
 )

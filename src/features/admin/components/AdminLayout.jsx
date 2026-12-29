@@ -6,13 +6,19 @@ import './AdminLayout.css'
 
 export default function AdminLayout() {
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const [menuColapsado, setMenuColapsado] = useState(false)
 
   return (
-    <div className="layout">
-      <AdminSideBar abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} />
-      <div className="layout__principal">
+    <div className="admin-layout">
+      <AdminSideBar
+        abierto={menuAbierto}
+        colapsado={menuColapsado}
+        onCerrar={() => setMenuAbierto(false)}
+        onToggleColapsar={() => setMenuColapsado((valor) => !valor)}
+      />
+      <div className="admin-layout__principal">
         <AdminTopBar onAbrirMenu={() => setMenuAbierto(true)} />
-        <main className="layout__contenido">
+        <main className="admin-layout__contenido">
           <Outlet />
         </main>
       </div>
