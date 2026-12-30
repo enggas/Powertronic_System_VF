@@ -1,10 +1,12 @@
 import { Fragment } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useSesion } from '../../auth/hooks/useSession'
+import { MENU_VENTAS, MENU_VENTAS_ADMIN, MENU_COTIZACIONES } from '../../auth/utils/rolesConfig'
 import { obtenerIniciales } from '../utils/iniciales'
 import IconoAdmin, { MarcaPowertronic } from './AdminIconos'
 
-const ENLACES = [
+// Menú administrativo exclusivo del rol Administrador.
+const ENLACES_ADMIN = [
   { to: '/admin', etiqueta: 'Panel principal', icono: 'panel', end: true },
   { to: '/productos', etiqueta: 'Productos', icono: 'productos' },
   { to: '/admin/inventario', etiqueta: 'Inventario', icono: 'inventario' },
@@ -17,16 +19,37 @@ const ENLACES = [
   { to: '/admin/configuracion', etiqueta: 'Configuración', icono: 'configuracion' },
 ]
 
+// Operaciones del Vendedor que el Administrador también puede ejecutar.
+const ENLACES_VENTAS_ADMIN = MENU_VENTAS_ADMIN.map((e) => ({
+  to: e.to,
+  etiqueta: e.etiqueta,
+  icono: e.icono,
+}))
+
+// Cuando el Vendedor consulta cotizaciones, conserva únicamente su menú.
+const ENLACES_VENDEDOR = [
+  ...MENU_COTIZACIONES,
+  { to: '/vendedor', etiqueta: 'Inicio ventas', icono: 'inicio', end: true },
+  ...MENU_VENTAS.filter((e) => e.to !== '/vendedor').map((e) => ({
+    to: e.to,
+    etiqueta: e.etiqueta,
+    icono: e.icono,
+  })),
+]
+
 export default function AdminSideBar({
   abierto,
   colapsado = false,
   onCerrar,
   onToggleColapsar,
 }) {
-  const { perfil, rol } = useSesion()
+  const { perfil, rol, esAdmin } = useSesion()
   const nombre =
     [perfil?.nombre, perfil?.apellidos].filter(Boolean).join(' ').trim() ||
-    'Administrador'
+    (esAdmin ? 'Administrador' : 'Usuario')
+  const grupos = esAdmin
+    ? [ENLACES_ADMIN, ENLACES_VENTAS_ADMIN]
+    : [ENLACES_VENDEDOR]
 
   return (
     <>
@@ -55,26 +78,29 @@ export default function AdminSideBar({
         </div>
 
         <nav className="admin-sidebar__nav">
-          {ENLACES.map((enlace, indice) => (
-            <Fragment key={enlace.to}>
-              {indice === 1 && (
+          {grupos.map((enlaces, indiceGrupo) => (
+            <Fragment key={indiceGrupo}>
+              {indiceGrupo > 0 && (
                 <div className="admin-sidebar__separador" aria-hidden="true" />
               )}
-              <NavLink
-                to={enlace.to}
-                end={enlace.end}
-                className={({ isActive }) =>
-                  `admin-sidebar__enlace${
-                    isActive ? ' admin-sidebar__enlace--activo' : ''
-                  }`
-                }
-                onClick={onCerrar}
-                title={colapsado ? enlace.etiqueta : undefined}
-                aria-label={enlace.etiqueta}
-              >
-                <IconoAdmin nombre={enlace.icono} tamano={19} />
-                <span className="admin-sidebar__etiqueta">{enlace.etiqueta}</span>
-              </NavLink>
+              {enlaces.map((enlace) => (
+                <NavLink
+                  key={enlace.to}
+                  to={enlace.to}
+                  end={enlace.end}
+                  className={({ isActive }) =>
+                    `admin-sidebar__enlace${
+                      isActive ? ' admin-sidebar__enlace--activo' : ''
+                    }`
+                  }
+                  onClick={onCerrar}
+                  title={colapsado ? enlace.etiqueta : undefined}
+                  aria-label={enlace.etiqueta}
+                >
+                  <IconoAdmin nombre={enlace.icono} tamano={19} />
+                  <span className="admin-sidebar__etiqueta">{enlace.etiqueta}</span>
+                </NavLink>
+              ))}
             </Fragment>
           ))}
         </nav>

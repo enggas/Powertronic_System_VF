@@ -1,5 +1,6 @@
 import { Outlet, NavLink } from 'react-router-dom'
 import { useSesion } from '../../auth/hooks/useSession'
+import { MENU_COTIZACIONES } from '../../auth/utils/rolesConfig'
 import Icono from '../../admin/components/Icono'
 import '../vendedor.css'
 
@@ -17,9 +18,11 @@ const ENLACES = [
 export default function VendedorLayout() {
   const { perfil, rol, cerrarSesion } = useSesion()
   const enlaces =
-    rol === 'Miscelaneo'
-      ? [...ENLACES, { to: '/tecnico', etiqueta: 'Panel técnico', icono: 'orden' }]
-      : ENLACES
+    rol === 'Vendedor'
+      ? [...ENLACES, ...MENU_COTIZACIONES]
+      : rol === 'Miscelaneo'
+        ? [...ENLACES, { to: '/tecnico', etiqueta: 'Panel técnico', icono: 'orden' }]
+        : ENLACES
 
   return (
     <div className="layout-vendedor">

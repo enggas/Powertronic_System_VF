@@ -12,6 +12,7 @@ import { useCatalogos } from '../hooks/useCatalogos'
 import { cambiarEstadoProducto, eliminarProducto, obtenerProducto } from '../services/productosService'
 import { formularioVacio, productoAFormulario } from '../utils/mapeos'
 import { mensajeError } from '../utils/errores'
+import BuscadorSerie from '../../busqueda/components/BuscadorSerie'
 import '../productos.css'
 
 const TEXTO_CATALOGO = {
@@ -213,6 +214,8 @@ export default function ProductosPage() {
         total={productos.length}
         mostrados={filtrados.length}
       />
+
+      <BuscadorSerie />
 
       {contenido}
 

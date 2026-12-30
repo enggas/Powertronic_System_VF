@@ -4,6 +4,7 @@ import { useSesion } from '../../auth/hooks/useSession'
 import { supabase } from '../../../config/supabaseClient'
 import { formatoMoneda, formatoDolar, obtenerPrecioEquivalenteDolar } from '../../productos/utils/formato'
 import { mensajeError } from '../../productos/utils/errores'
+import BuscadorSerie from '../../busqueda/components/BuscadorSerie'
 import '../admin.css'
 
 export default function AdminInventarioPage() {
@@ -127,6 +128,8 @@ export default function AdminInventarioPage() {
           </p>
         </div>
       </header>
+
+      <BuscadorSerie etiqueta="Buscar equipo por número de serie en el inventario" />
 
       <div className="filtros-inventario" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1rem' }}>
         <label className="visualmente-oculto" htmlFor="filtro-sucursal-inv">Filtrar por sucursal</label>

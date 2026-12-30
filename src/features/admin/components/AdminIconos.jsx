@@ -34,6 +34,14 @@ const TRAZOS = {
     'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01',
   tarjeta: 'M3 6h18v12H3zM3 10h18M7 15h4',
   check: 'M20 6 9 17l-5-5',
+  // Iconos compartidos con el menú de ventas
+  inicio: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
+  venta: 'M3 4h2l2.5 11h11L21 7H6M9 20h.01M17 20h.01',
+  caja: 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',
+  chip: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
+  clientes: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 15a7 7 0 014 6',
+  abono: 'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6zM6 9v.01M18 15v.01',
+  orden: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-3-3 2.3-2.3z',
 }
 
 export default function IconoAdmin({ nombre, tamano = 20, className }) {

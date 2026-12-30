@@ -1,0 +1,68 @@
+/* ==================== Búsqueda por número de serie ==================== */
+
+.buscador-serie {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.15rem;
+}
+
+.buscador-serie__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.buscador-serie__titulo {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--azul-900);
+}
+
+.buscador-serie__ayuda {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--gris-500);
+}
+
+.buscador-serie__campo {
+  flex: 0 1 320px;
+  min-width: 220px;
+}
+
+.buscador-serie__campo .input {
+  width: 100%;
+}
+
+.buscador-serie__vacio {
+  margin-top: 0.85rem;
+  padding: 0.85rem;
+}
+
+.buscador-serie__vacio p {
+  margin: 0;
+}
+
+.buscador-serie .tabla-contenedor {
+  margin-top: 0.85rem;
+}
+
+.buscador-serie__nombre {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.buscador-serie code {
+  background: var(--azul-50);
+  color: var(--azul-800);
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 640px) {
+  .buscador-serie__campo {
+    flex: 1 1 100%;
+  }
+}

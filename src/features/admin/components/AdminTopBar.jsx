@@ -15,7 +15,7 @@ export default function AdminTopBar({ onAbrirMenu }) {
 
   const nombre =
     [perfil?.nombre, perfil?.apellidos].filter(Boolean).join(' ').trim() ||
-    'Administrador'
+    'Usuario'
   const titulo = ROLES[rol]?.titulo ?? 'Panel de administración'
 
   return (

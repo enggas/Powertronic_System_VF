@@ -4,6 +4,7 @@ import { mensajeError } from '../../productos/utils/errores'
 import { formatoMoneda, normalizar } from '../../productos/utils/formato'
 import MiniaturaImagen from '../../productos/components/MiniaturaImagen'
 import { useSesion } from '../../auth/hooks/useSession'
+import BuscadorSerie from '../../busqueda/components/BuscadorSerie'
 import '../consultas.css'
 
 export default function ProductosVendedorPage() {
@@ -90,6 +91,8 @@ export default function ProductosVendedorPage() {
           onChange={(e) => setTexto(e.target.value)}
         />
       </div>
+
+      <BuscadorSerie etiqueta="Buscar equipo por número de serie" />
 
       {productos && visibles.length === 0 && (
         <div className="tarjeta estado-vacio">

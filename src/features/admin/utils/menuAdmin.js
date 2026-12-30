@@ -115,6 +115,13 @@ export const MENU_ADMIN = [
         descripcion: 'Consulta, anulación y abonos de facturas.',
         ruta: '/admin/facturas',
       },
+      {
+        id: 'cotizaciones',
+        nombre: 'Cotizaciones',
+        icono: '📄',
+        descripcion: 'Elaboración, historial e impresión de cotizaciones.',
+        ruta: '/admin/cotizaciones',
+      },
     ],
   },
   {
@@ -210,6 +217,7 @@ export const SECCIONES_SISTEMA = [
     ruta: '/admin/facturas',
     modulos: [
       { nombre: 'Facturas', ruta: '/admin/facturas' },
+      { nombre: 'Cotizaciones', ruta: '/admin/cotizaciones' },
       { nombre: 'Consultas' },
       { nombre: 'Abonos' },
     ],

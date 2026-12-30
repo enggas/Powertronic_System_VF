@@ -1,0 +1,169 @@
+/* ==================== Cotizaciones (Powertronic) ==================== */
+
+.cotizaciones__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.cotizaciones__filtros .input:first-child {
+  flex: 1 1 260px;
+}
+
+.cotizaciones__filtros .input:last-child {
+  max-width: 190px;
+}
+
+.cotizaciones__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+
+.cotizacion-detalle__bloques {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.cotizacion-detalle__bloques > div {
+  background: var(--azul-50);
+  border: 1px solid var(--gris-200);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+}
+
+.cotizacion-detalle__bloques h3 {
+  margin: 0 0 0.5rem;
+  color: var(--azul-700);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cotizacion-detalle__bloques p {
+  margin: 0.2rem 0;
+  font-size: 0.875rem;
+  color: var(--gris-700);
+}
+
+.cotizacion-detalle__totales {
+  margin: 1.25rem 0 0 auto;
+  max-width: 340px;
+  width: 100%;
+  border: 1px solid var(--gris-200);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.cotizacion-detalle__totales > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--gris-200);
+  font-size: 0.875rem;
+}
+
+.cotizacion-detalle__totales > div:last-child {
+  border-bottom: 0;
+}
+
+.cotizacion-detalle__totales dt {
+  color: var(--gris-700);
+  font-weight: 600;
+}
+
+.cotizacion-detalle__totales dd {
+  margin: 0;
+  text-align: right;
+  color: var(--azul-900);
+  font-weight: 600;
+}
+
+.cotizacion-detalle__totales dd small {
+  color: var(--gris-500);
+  font-weight: 400;
+  font-size: 0.75rem;
+}
+
+.cotizacion-detalle__total {
+  background: var(--azul-900);
+}
+
+.cotizacion-detalle__total dt,
+.cotizacion-detalle__total dd,
+.cotizacion-detalle__total dd small {
+  color: #fff;
+  font-size: 1rem;
+}
+
+.cotizacion-detalle__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+/* ==================== Formulario ==================== */
+
+.cotizacion-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.cotizacion-form__principal {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.cotizacion-form__bloque {
+  min-width: 0;
+}
+
+.cotizacion-form__titulo {
+  margin: 0 0 0.85rem;
+  color: var(--azul-900);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.cotizacion-form__resumen .cotizacion-detalle__totales {
+  max-width: none;
+  margin: 0 0 1rem;
+}
+
+.cotizacion-form__descripcion {
+  min-width: 220px;
+  resize: vertical;
+  font-size: 0.85rem;
+}
+
+.cotizacion-form__numero {
+  width: 100px;
+  text-align: right;
+}
+
+@media (max-width: 960px) {
+  .cotizacion-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cotizacion-detalle__bloques {
+    grid-template-columns: 1fr;
+  }
+
+  .cotizaciones__acciones {
+    justify-content: flex-start;
+  }
+}

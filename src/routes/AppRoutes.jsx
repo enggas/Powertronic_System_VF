@@ -3,7 +3,7 @@ import LoginPage from '../features/auth/pages/LoginPage.jsx'
 import RutaProtegida from '../features/auth/components/RutaProtegida.jsx'
 import RutaRol from '../features/auth/components/RutaRol.jsx'
 import InicioPorRol from '../features/auth/components/InicioPorRol.jsx'
-import { ROLES_VENTAS, TODOS_LOS_ROLES } from '../features/auth/utils/rolesConfig.js'
+import { ROLES_COTIZACIONES, ROLES_VENTAS, TODOS_LOS_ROLES } from '../features/auth/utils/rolesConfig.js'
 import AdminLayout from '../features/admin/components/AdminLayout.jsx'
 import AdminDashboardPage from '../features/admin/pages/AdminDashboardPage.jsx'
 import AdminPrecioComponentesPage from '../features/admin/pages/AdminPrecioComponentesPage.jsx'
@@ -38,6 +38,9 @@ import AdminFacturasPage from '../features/admin/pages/AdminFacturasPage.jsx'
 import AdminReparacionesPage from '../features/admin/pages/AdminReparacionesPage.jsx'
 import AdminConfiguracionPage from '../features/admin/pages/AdminConfiguracionPage.jsx'
 
+import CotizacionesPage from '../features/cotizaciones/pages/CotizacionesPage.jsx'
+import CotizacionFormPage from '../features/cotizaciones/pages/CotizacionFormPage.jsx'
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -47,7 +50,7 @@ export default function AppRoutes() {
         <Route element={<RutaRol roles={TODOS_LOS_ROLES} />}>
           <Route path="/" element={<InicioPorRol />} />
 
-          {/* Admin: solo Administrador, con AdminLayout */}
+          {/* Admin: panel administrativo + operaciones de ventas reutilizadas */}
           <Route element={<AdminLayout />}>
             <Route element={<RutaRol roles={['Administrador']} />}>
               <Route path="/admin" element={<AdminDashboardPage />} />
@@ -63,10 +66,26 @@ export default function AppRoutes() {
               <Route path="/admin/facturas" element={<AdminFacturasPage />} />
               <Route path="/admin/reparaciones" element={<AdminReparacionesPage />} />
               <Route path="/admin/configuracion" element={<AdminConfiguracionPage />} />
+
+              {/* Unión de permisos: operaciones del Vendedor ejecutables por el Administrador */}
+              <Route path="/admin/nueva-venta" element={<NuevaVentaPage />} />
+              <Route path="/admin/reparaciones-venta" element={<ReparacionesPage />} />
+              <Route path="/admin/clientes" element={<ClientesPage />} />
+              <Route path="/admin/facturas-ventas" element={<FacturasPage />} />
+              <Route path="/admin/abonos" element={<AbonosPage />} />
+              <Route path="/admin/productos-venta" element={<ProductosVendedorPage />} />
+              <Route path="/admin/componentes-venta" element={<ComponentesPage />} />
+            </Route>
+
+            {/* Cotizaciones: Administrador (todas) y Vendedor (las suyas) */}
+            <Route element={<RutaRol roles={ROLES_COTIZACIONES} />}>
+              <Route path="/admin/cotizaciones" element={<CotizacionesPage />} />
+              <Route path="/admin/cotizaciones/nueva" element={<CotizacionFormPage />} />
+              <Route path="/admin/cotizaciones/:id/editar" element={<CotizacionFormPage />} />
             </Route>
           </Route>
 
-          {/* Vendedor y Miscelaneo: con VendedorLayout */}
+          {/* Vendedor y Miscelaneo: rutas originales intactas */}
           <Route element={<VendedorLayout />}>
             <Route element={<RutaRol roles={ROLES_VENTAS} />}>
               <Route path="/vendedor" element={<VendedorInicioPage />} />
